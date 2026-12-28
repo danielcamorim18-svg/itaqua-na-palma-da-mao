@@ -44,11 +44,19 @@
     .canvas { position: relative; width: 100%; height: 100%; transform-origin: center center; will-change: transform; }
     .canvas.anim { transition: transform 0.25s ease; }
 
-    /* O mapa ocupa a largura e escala verticalmente sem cortar em miniatura */
     .mapa-stage { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    .mapa-img { width: 100%; height: auto; min-height: 62%; max-height: 100%; object-fit: contain; display: none; pointer-events: none; user-select: none; }
-    .mapa-img.loaded { display: block; }
-    .mapa-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+    .mapa-img {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+    }
+    .mapa-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
     .overlay-layer { position: absolute; z-index: 10; }
 
@@ -92,7 +100,6 @@
     .pin.hit .num { display: flex; }
     .label { background: rgba(15,23,42,0.92); color: #fff; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
 
-    /* Barra rápida de edição de rua quando selecionada */
     .rua-editor-bar {
       display: none;
       position: fixed;
@@ -325,6 +332,7 @@
     const appEl = document.querySelector(".app");
     const viewport = document.querySelector(".viewport");
     const canvas = document.getElementById("canvas");
+    const mapaStage = document.getElementById("mapaStage");
     const overlayLayer = document.getElementById("overlayLayer");
     const mapaImg = document.getElementById("mapaImg");
     const fileMapa = document.getElementById("fileMapa");
@@ -342,31 +350,52 @@
     let ruaSelecionadaId = null;
 
     function sincronizarOverlay() {
-      const rect = mapaImg.getBoundingClientRect();
-      const parentRect = document.getElementById("mapaStage").getBoundingClientRect();
-      if (!rect.width || !rect.height) {
-        overlayLayer.style.inset = "0";
-        overlayLayer.style.width = "100%";
-        overlayLayer.style.height = "100%";
+      const stageW = mapaStage.clientWidth || viewport.clientWidth;
+      const stageH = mapaStage.clientHeight || viewport.clientHeight;
+      if (!mapaImg.naturalWidth || !mapaImg.naturalHeight) {
+        overlayLayer.style.left = "0px";
+        overlayLayer.style.top = "0px";
+        overlayLayer.style.width = `${stageW}px`;
+        overlayLayer.style.height = `${stageH}px`;
         return;
       }
-      overlayLayer.style.left = `${rect.left - parentRect.left}px`;
-      overlayLayer.style.top = `${rect.top - parentRect.top}px`;
-      overlayLayer.style.width = `${rect.width}px`;
-      overlayLayer.style.height = `${rect.height}px`;
+      const imgRatio = mapaImg.naturalWidth / mapaImg.naturalHeight;
+      const stageRatio = stageW / stageH;
+      let renderW, renderH;
+      if (imgRatio > stageRatio) {
+        renderW = stageW;
+        renderH = stageW / imgRatio;
+      } else {
+        renderH = stageH;
+        renderW = stageH * imgRatio;
+      }
+      overlayLayer.style.left = `${(stageW - renderW) / 2}px`;
+      overlayLayer.style.top = `${(stageH - renderH) / 2}px`;
+      overlayLayer.style.width = `${renderW}px`;
+      overlayLayer.style.height = `${renderH}px`;
     }
 
     mapaImg.addEventListener("load", () => {
-      mapaImg.classList.add("loaded");
+      mapaImg.style.display = "block";
       sincronizarOverlay();
     });
-    mapaImg.addEventListener("error", () => mapaImg.classList.remove("loaded"));
+    mapaImg.addEventListener("error", () => {
+      mapaImg.style.display = "none";
+      sincronizarOverlay();
+    });
+    if (mapaImg.complete && mapaImg.naturalWidth > 0) {
+      mapaImg.style.display = "block";
+      sincronizarOverlay();
+    }
     window.addEventListener("resize", sincronizarOverlay);
 
     document.getElementById("btnMapa").onclick = () => fileMapa.click();
     fileMapa.onchange = (e) => {
       const f = e.target.files?.[0];
-      if (f) mapaImg.src = URL.createObjectURL(f);
+      if (f) {
+        mapaImg.style.display = "block";
+        mapaImg.src = URL.createObjectURL(f);
+      }
     };
 
     let modoEdicao = false;
@@ -415,7 +444,6 @@
       filtrar();
     }
 
-    // Arrastar rua no modo edição + abrir barra para renomear/apagar
     let draggingRua = null;
     let ruaDragMoved = false;
 
@@ -660,7 +688,6 @@
       filtrar();
     };
 
-    // Sheet de detalhes
     const backdrop = document.getElementById("backdrop");
     const sheet = document.getElementById("sheet");
     const modal = document.getElementById("modal");
