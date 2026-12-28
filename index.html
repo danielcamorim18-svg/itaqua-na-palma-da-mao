@@ -35,10 +35,11 @@
     .chip { flex: 0 0 auto; background: rgba(15,23,42,0.88); color: #fff; border: 1px solid rgba(245,158,11,0.7); border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
     .chip.active { background: #f59e0b; color: #0f172a; }
 
-    .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; }
-    .canvas { position: relative; width: 100%; height: 100%; transform-origin: center center; transition: transform 0.35s ease; }
+    .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; }
+    .canvas { position: relative; width: 100%; height: 100%; transform-origin: center center; will-change: transform; transition: none; }
+    .canvas.anim { transition: transform 0.28s ease; }
 
-    .mapa-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; z-index: 2; }
+    .mapa-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; z-index: 2; pointer-events: none; user-select: none; }
     .mapa-img.loaded { display: block; }
 
     .mapa-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
@@ -47,14 +48,17 @@
 
     .pin { position: absolute; transform: translate(-50%, -50%); z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; transition: transform 0.2s ease, opacity 0.2s ease; }
     .pin.dim { opacity: 0.28; }
-    .pin.hit { z-index: 25; transform: translate(-50%, -50%) scale(1.1); }
-    .badge { position: relative; min-width: 34px; height: 34px; padding: 0 7px; border-radius: 12px; background: #0f172a; border: 2px solid #38bdf8; color: #fff; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+    .pin.hit { z-index: 25; transform: translate(-50%, -50%) scale(1.12); }
+    .badge { position: relative; min-width: 36px; height: 36px; padding: 2px; border-radius: 12px; background: #0f172a; border: 2px solid #38bdf8; color: #fff; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5); overflow: visible; }
+    .badge img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
     .pin.hit .badge { background: #22c55e; color: #052e16; border-color: #fff; }
     .num { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 50%; background: #f59e0b; color: #0f172a; font-size: 10px; font-weight: 900; display: none; align-items: center; justify-content: center; }
     .pin.hit .num { display: flex; }
     .label { background: rgba(15,23,42,0.92); color: #fff; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
 
-    .reset { position: absolute; right: 12px; bottom: 18px; z-index: 28; background: rgba(15,23,42,0.92); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 9px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .controls { position: absolute; right: 12px; bottom: 18px; z-index: 28; display: flex; gap: 6px; align-items: center; }
+    .zoom-btn { width: 34px; height: 34px; border-radius: 12px; background: rgba(15,23,42,0.92); color: #fff; border: 1px solid rgba(255,255,255,0.25); font-size: 16px; font-weight: 800; cursor: pointer; }
+    .reset { background: rgba(15,23,42,0.92); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 9px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
 
     .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 40; display: none; }
     .sheet { position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 105%); width: 100%; max-width: 520px; max-height: 80vh; overflow-y: auto; background: #0f172a; border-top-left-radius: 22px; border-top-right-radius: 22px; z-index: 50; transition: transform 0.25s ease; }
@@ -102,7 +106,11 @@
       </div>
     </div>
 
-    <button id="resetZoom" class="reset">Mapa inteiro</button>
+    <div class="controls">
+      <button id="zoomOut" class="zoom-btn" aria-label="Diminuir zoom">−</button>
+      <button id="zoomIn" class="zoom-btn" aria-label="Aumentar zoom">+</button>
+      <button id="resetZoom" class="reset">Mapa inteiro</button>
+    </div>
   </div>
 
   <div id="backdrop" class="backdrop"></div>
@@ -148,6 +156,7 @@
       if (f) mapaImg.src = URL.createObjectURL(f);
     };
 
+    const viewport = document.querySelector(".viewport");
     const canvas = document.getElementById("canvas");
     const ruasLayer = document.getElementById("ruasLayer");
     const lojasLayer = document.getElementById("lojasLayer");
@@ -157,11 +166,28 @@
     const contador = document.getElementById("contador");
 
     let ruaAtiva = null;
+    let scale = 1, tx = 0, ty = 0;
     const pins = new Map();
+
+    function limitarPan() {
+      const maxX = Math.max(0, ((scale - 1) * canvas.clientWidth) / 2 + 80);
+      const maxY = Math.max(0, ((scale - 1) * canvas.clientHeight) / 2 + 80);
+      tx = Math.min(maxX, Math.max(-maxX, tx));
+      ty = Math.min(maxY, Math.max(-maxY, ty));
+    }
+
+    function aplicarTransform(anim = false) {
+      limitarPan();
+      canvas.classList.toggle("anim", anim);
+      canvas.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    }
 
     function focarRua(rua) {
       ruaAtiva = rua.id;
-      canvas.style.transform = `translate(${rua.tx}%, ${rua.ty}%) scale(${rua.scale})`;
+      scale = rua.scale;
+      tx = (rua.tx / 100) * canvas.clientWidth;
+      ty = (rua.ty / 100) * canvas.clientHeight;
+      aplicarTransform(true);
       document.querySelectorAll(".chip").forEach((el, i) => el.classList.toggle("active", ruas[i].id === rua.id));
       filtrar();
     }
@@ -187,11 +213,78 @@
       pin.className = "pin";
       pin.style.top = `${loja.top}%`;
       pin.style.left = `${loja.left}%`;
-      pin.innerHTML = `<div class="badge">${loja.sigla}<span class="num"></span></div><div class="label">${loja.nome}</div>`;
+      const logoSrc = loja.logo || "logo-192.png";
+      pin.innerHTML = `
+        <div class="badge">
+          <img src="${logoSrc}" alt="${loja.nome}" onerror="this.remove(); this.parentElement.insertAdjacentText('afterbegin','${loja.sigla}');" />
+          <span class="num"></span>
+        </div>
+        <div class="label">${loja.nome}</div>
+      `;
       pin.onclick = () => abrirLoja(loja);
       lojasLayer.appendChild(pin);
       pins.set(loja.id, pin);
     });
+
+    // Arrastar (mouse e 1 dedo)
+    let dragging = false, moved = false, startX = 0, startY = 0;
+    viewport.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".pin, .rua-spot, .controls")) return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX - tx;
+      startY = e.clientY - ty;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const nx = e.clientX - startX;
+      const ny = e.clientY - startY;
+      if (Math.hypot(nx - tx, ny - ty) > 4) moved = true;
+      tx = nx;
+      ty = ny;
+      aplicarTransform(false);
+    });
+    window.addEventListener("pointerup", () => { dragging = false; });
+
+    // Pinça (2 dedos no celular)
+    let pinchDist = 0, pinchScale = 1;
+    viewport.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        dragging = false;
+        pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchScale = scale;
+      }
+    }, { passive: true });
+    viewport.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && pinchDist > 0) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        scale = Math.min(4, Math.max(1, pinchScale * (dist / pinchDist)));
+        aplicarTransform(false);
+      }
+    }, { passive: true });
+    viewport.addEventListener("touchend", () => { pinchDist = 0; });
+
+    // Zoom com scroll no PC
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      scale = Math.min(4, Math.max(1, scale + (e.deltaY < 0 ? 0.25 : -0.25)));
+      aplicarTransform(true);
+    }, { passive: false });
+
+    document.getElementById("zoomIn").onclick = () => {
+      scale = Math.min(4, +(scale + 0.35).toFixed(2));
+      aplicarTransform(true);
+    };
+    document.getElementById("zoomOut").onclick = () => {
+      scale = Math.max(1, +(scale - 0.35).toFixed(2));
+      aplicarTransform(true);
+    };
 
     function filtrar() {
       const q = busca.value.trim().toLowerCase();
@@ -221,7 +314,8 @@
     limpar.onclick = () => { busca.value = ""; filtrar(); };
     document.getElementById("resetZoom").onclick = () => {
       ruaAtiva = null;
-      canvas.style.transform = "translate(0%, 0%) scale(1)";
+      scale = 1; tx = 0; ty = 0;
+      aplicarTransform(true);
       document.querySelectorAll(".chip").forEach(el => el.classList.remove("active"));
       filtrar();
     };
@@ -229,6 +323,7 @@
     const backdrop = document.getElementById("backdrop");
     const sheet = document.getElementById("sheet");
     function abrirLoja(l) {
+      if (moved) return;
       document.getElementById("sFoto").src = l.foto;
       document.getElementById("sNome").textContent = l.nome;
       document.getElementById("sRua").textContent = `📍 ${l.rua}`;
