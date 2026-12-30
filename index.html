@@ -6,6 +6,7 @@
 <title>Itaquá na Palma da Mão — Centro 3D</title>
 <meta name="theme-color" content="#0b1b2b">
 <link rel="manifest" href="manifest.json">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:#0b1b2b;color:#fff;min-height:100vh;overflow-x:hidden}
@@ -33,9 +34,14 @@
   .mapa-topo{display:flex;gap:8px;padding:2px 16px 10px}
   .mapa-topo button{flex:1;padding:12px 6px;border-radius:999px;border:3px solid #274b68;background:#122a42;color:#fff;font-weight:900;font-size:14px;cursor:pointer}
   .mapa-topo button.ativo{background:#ff8a3d;color:#201203;border-color:#ff8a3d}
-  .cidade-wrap{position:relative;margin:0 10px;border:3px solid #274b68;border-radius:24px;overflow:hidden;height:66vh;min-height:460px;background:#e6e2d4}
-  #cidade{position:absolute;inset:0;touch-action:none}
+  .cidade-wrap{position:relative;margin:0 10px;border:3px solid #274b68;border-radius:24px;overflow:hidden;height:68vh;min-height:470px;background:#1a1a1a}
+  #mapa{position:absolute;inset:0}
   .dica{position:absolute;left:12px;top:12px;z-index:5;background:rgba(8,20,35,.9);border:2px solid #ff8a3d;color:#ffe1ae;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;pointer-events:none}
+  .pin-loja{display:flex;flex-direction:column;align-items:center;cursor:pointer;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))}
+  .pin-loja .bolha{width:46px;height:46px;border-radius:50%;background:#ff6a1a;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:23px}
+  .pin-loja .ponta{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid #ff6a1a;margin-top:-3px}
+  .pin-loja .nome{background:rgba(8,20,35,.92);color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:3px 9px;margin-top:2px;white-space:nowrap;border:2px solid #ff8a3d}
+  .pin-loja.selecionado .bolha{background:#ffd21f;transform:scale(1.22)}
   .detalhe{margin:16px;background:#10283f;border:3px solid #274b68;border-radius:24px;overflow:hidden;display:none}
   .detalhe.aberto{display:block}
   .detalhe .capa{height:190px;position:relative;background:#17344f}
@@ -54,9 +60,6 @@
   .btn-zap{background:#25d366;color:#06351a}
   footer{text-align:center;color:#8fa9bd;font-size:12px;font-weight:700;padding:14px 16px 30px;line-height:1.6}
 </style>
-<script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
-</script>
 </head>
 <body>
 <header>
@@ -71,7 +74,7 @@
 </header>
 
 <div class="vitrine-titulo">🏪 Lojinhas do centro
-  <small>Toque numa lojinha pra câmera voar até ela na cidadezinha 3D 👇</small>
+  <small>Toque numa lojinha pra mergulhar até ela no mapa 3D 👇</small>
 </div>
 <div class="vitrine" id="vitrine"></div>
 
@@ -81,387 +84,164 @@
   <button id="btnCima">🦅 Vista de cima</button>
 </div>
 <div class="cidade-wrap" id="cidadeWrap">
-  <div class="dica">Arraste pra girar • pinçe pra dar zoom</div>
-  <div id="cidade"></div>
+  <div class="dica">Dois dedos pra girar e inclinar • pinçe pra dar zoom</div>
+  <div id="mapa"></div>
 </div>
 
 <section class="detalhe" id="detalhe"></section>
-<footer>Miniatura 3D do centro de Itaquá: Praça Padre João Alvares,<br>R. Cap. José Leite, R. Sebastião Ferreira dos Santos,<br>R. João Vagnotti, R. da Liberdade, Av. Emancipação e SP-056.</footer>
+<footer>Centro de Itaquá de verdade, em 3D: Praça Padre João Alvares,<br>R. Cap. José Leite, R. Sebastião Ferreira dos Santos,<br>R. João Vagnotti, R. da Liberdade, Av. Emancipação e SP-056.</footer>
 
-<script type="module">
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+/* Lojas comerciais do centro — coordenadas reais aproximadas */
 const LOJAS = [
-  {id:"praca",nome:"Praça Padre João Alvares",categoria:"Local público",rua:"Centro",icone:"⛪",foto:"loja-natura.jpg",cor:0xf5e6c8,x:4,z:-8,alt:6,desc:"A praça central de Itaquá, coração do comércio da cidade.",itens:["Praça","Igreja","Comércio ao redor"],whatsapp:""},
-  {id:"natura",nome:"Natura",categoria:"Beleza e cosméticos",rua:"R. Cap. José Leite",icone:"💄",foto:"loja-natura.jpg",cor:0xe8c9a8,x:27,z:-30,alt:7,desc:"Perfumes, maquiagem, cremes e kits para presente.",itens:["Perfumes","Maquiagem","Kits presente"],whatsapp:""},
-  {id:"torra",nome:"Lojas Torra",categoria:"Moda",rua:"R. Cap. José Leite",icone:"👕",foto:"loja-roupas.jpg",cor:0xd9c7a7,x:27,z:-46,alt:8,desc:"Roupa pra família toda com preço de centro.",itens:["Masculino","Feminino","Infantil"],whatsapp:""},
-  {id:"magalu",nome:"Magalu",categoria:"Eletro e móveis",rua:"R. Cap. José Leite",icone:"📱",foto:"loja-celular.jpg",cor:0xe3d5bd,x:27,z:-16,alt:8,desc:"Celulares, TV, geladeira, móveis e tudo pra casa.",itens:["Celulares","TV e som","Móveis"],whatsapp:""},
-  {id:"previna",nome:"Hospital Previna 24h",categoria:"Saúde",rua:"Centro",icone:"🏥",foto:"loja-medico.jpg",cor:0xffffff,x:28,z:8,alt:10,desc:"Hospital Previna Itaquaquecetuba, atendimento 24 horas.",itens:["24 horas","Urgência"],whatsapp:""},
-  {id:"farmacia",nome:"Farmácia Central",categoria:"Farmácia",rua:"R. da Liberdade",icone:"💊",foto:"loja-farmacia.jpg",cor:0xcfe0d8,x:27,z:24,alt:7,desc:"Medicamentos, perfumaria e aferição de pressão.",itens:["Medicamentos","Perfumaria"],whatsapp:""},
-  {id:"mercado",nome:"X Supermercados",categoria:"Mercado",rua:"Centro",icone:"🛒",foto:"loja-mercado.jpg",cor:0xd8cfb8,x:-10,z:16,alt:6,desc:"Açougue, padaria, hortifruti e ofertas do dia.",itens:["Açougue","Padaria","Hortifruti"],whatsapp:""},
-  {id:"liceu",nome:"Liceu Brasil",categoria:"Escola",rua:"R. da Liberdade",icone:"🎓",foto:"loja-otica.jpg",cor:0xe8d9ae,x:8,z:30,alt:8,desc:"Escola no centro, pertinho da R. da Liberdade.",itens:["Escola","Ensino"],whatsapp:""},
-  {id:"padaria",nome:"Padaria & Pizzaria Cândido",categoria:"Padaria e pizza",rua:"Centro",icone:"🥖",foto:"loja-padaria.jpg",cor:0xe0b48c,x:27,z:42,alt:6,desc:"Pão quentinho, pizza e café da manhã completo.",itens:["Pão quentinho","Pizza","Café"],whatsapp:""},
+  {id:"praca",nome:"Praça Padre João Alvares",categoria:"Local público",rua:"Centro",icone:"⛪",foto:"loja-natura.jpg",lat:-23.4865,lng:-46.3430,desc:"A praça central de Itaquá, coração do comércio da cidade.",itens:["Praça","Igreja","Comércio ao redor"],whatsapp:""},
+  {id:"torra",nome:"Lojas Torra",categoria:"Moda",rua:"R. Cap. José Leite",icone:"👕",foto:"loja-roupas.jpg",lat:-23.4846,lng:-46.3412,desc:"Roupa pra família toda com preço de centro.",itens:["Masculino","Feminino","Infantil"],whatsapp:""},
+  {id:"natura",nome:"Natura",categoria:"Beleza e cosméticos",rua:"R. Cap. José Leite",icone:"💄",foto:"loja-natura.jpg",lat:-23.4860,lng:-46.3418,desc:"Perfumes, maquiagem, cremes e kits para presente.",itens:["Perfumes","Maquiagem","Kits presente"],whatsapp:""},
+  {id:"magalu",nome:"Magalu",categoria:"Eletro e móveis",rua:"R. Cap. José Leite",icone:"📱",foto:"loja-celular.jpg",lat:-23.4872,lng:-46.3408,desc:"Celulares, TV, geladeira, móveis e tudo pra casa.",itens:["Celulares","TV e som","Móveis"],whatsapp:""},
+  {id:"previna",nome:"Hospital Previna 24h",categoria:"Saúde",rua:"Centro",icone:"🏥",foto:"loja-medico.jpg",lat:-23.4880,lng:-46.3424,desc:"Hospital Previna Itaquaquecetuba, atendimento 24 horas.",itens:["24 horas","Urgência"],whatsapp:""},
+  {id:"farmacia",nome:"Farmácia Central",categoria:"Farmácia",rua:"R. da Liberdade",icone:"💊",foto:"loja-farmacia.jpg",lat:-23.4888,lng:-46.3416,desc:"Medicamentos, perfumaria e aferição de pressão.",itens:["Medicamentos","Perfumaria"],whatsapp:""},
+  {id:"mercado",nome:"X Supermercados",categoria:"Mercado",rua:"Centro",icone:"🛒",foto:"loja-mercado.jpg",lat:-23.4882,lng:-46.3442,desc:"Açougue, padaria, hortifruti e ofertas do dia.",itens:["Açougue","Padaria","Hortifruti"],whatsapp:""},
+  {id:"liceu",nome:"Liceu Brasil",categoria:"Escola",rua:"R. da Liberdade",icone:"🎓",foto:"loja-otica.jpg",lat:-23.4892,lng:-46.3432,desc:"Escola no centro, pertinho da R. da Liberdade.",itens:["Escola","Ensino"],whatsapp:""},
+  {id:"padaria",nome:"Padaria & Pizzaria Cândido",categoria:"Padaria e pizza",rua:"Centro",icone:"🥖",foto:"loja-padaria.jpg",lat:-23.4898,lng:-46.3410,desc:"Pão quentinho, pizza e café da manhã completo.",itens:["Pão quentinho","Pizza","Café"],whatsapp:""},
 ];
 
-const wrap=document.getElementById("cidade");
-const cena=new THREE.Scene();
-cena.background=new THREE.Color(0xe6e2d4);
-cena.fog=new THREE.Fog(0xe6e2d4,190,360);
-const camera=new THREE.PerspectiveCamera(50,1,.1,700);
-camera.position.set(46,44,66);
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-wrap.appendChild(renderer.domElement);
-
-const controles=new OrbitControls(camera,renderer.domElement);
-controles.enableDamping=true; controles.dampingFactor=.06;
-controles.maxPolarAngle=Math.PI*.49; controles.minDistance=14; controles.maxDistance=170;
-controles.target.set(0,3,0); controles.autoRotateSpeed=1.6;
-
-cena.add(new THREE.HemisphereLight(0xffffff,0x8aa06a,1.0));
-const sol=new THREE.DirectionalLight(0xfff0d6,2.2);
-sol.position.set(60,100,35); sol.castShadow=true;
-sol.shadow.mapSize.set(2048,2048);
-sol.shadow.camera.left=-95; sol.shadow.camera.right=95;
-sol.shadow.camera.top=95; sol.shadow.camera.bottom=-95;
-cena.add(sol);
-
-function tamanho(){
-  const w=wrap.clientWidth,h=wrap.clientHeight;
-  renderer.setSize(w,h); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  camera.aspect=w/h; camera.updateProjectionMatrix();
-}
-addEventListener("resize",tamanho);
-
-let semente=7; const aleatorio=()=>(semente=(semente*1103515245+12345)%2147483648)/2147483648;
-
-function texturaFachada(cor,toldo){
-  const c=document.createElement("canvas"); c.width=256; c.height=256;
-  const g=c.getContext("2d");
-  g.fillStyle="#"+cor.toString(16).padStart(6,"0"); g.fillRect(0,0,256,256);
-  g.fillStyle="rgba(0,0,0,.08)";
-  for(let i=0;i<40;i++) g.fillRect(aleatorio()*256,aleatorio()*180,3,3);
-  for(let y=18;y<130;y+=52) for(let x=20;x<220;x+=58){
-    g.fillStyle="#2b3a45"; g.fillRect(x,y,38,40);
-    g.fillStyle="rgba(210,215,205,.85)"; g.fillRect(x+3,y+3,15,34);
-    g.strokeStyle="#f5f0e6"; g.lineWidth=4; g.strokeRect(x,y,38,40);
+/* Mapa de satélite de verdade + prédios 3D reais (OpenStreetMap) */
+const mapa = new maplibregl.Map({
+  container: "mapa",
+  center: [-46.3428, -23.4872],
+  zoom: 16.2,
+  pitch: 58,
+  bearing: -18,
+  maxPitch: 72,
+  style: {
+    version: 8,
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources: {
+      satelite: {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        attribution: "Esri World Imagery"
+      },
+      osm: {
+        type: "vector",
+        url: "https://tiles.openfreemap.org/planet"
+      }
+    },
+    layers: [
+      { id: "satelite", type: "raster", source: "satelite" },
+      {
+        id: "predios-3d",
+        type: "fill-extrusion",
+        source: "osm",
+        "source-layer": "building",
+        minzoom: 14,
+        paint: {
+          "fill-extrusion-color": ["interpolate",["linear"],["coalesce",["get","render_height"],6],
+            0,"#cbb79a", 8,"#b98d68", 16,"#9c7250", 30,"#7d5a40"],
+          "fill-extrusion-height": ["coalesce",["get","render_height"],6],
+          "fill-extrusion-base": ["coalesce",["get","render_min_height"],0],
+          "fill-extrusion-opacity": 0.92
+        }
+      },
+      {
+        id: "nomes-ruas",
+        type: "symbol",
+        source: "osm",
+        "source-layer": "transportation_name",
+        minzoom: 15,
+        layout: {
+          "symbol-placement": "line",
+          "text-field": ["get","name"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 13,
+          "text-letter-spacing": 0.08
+        },
+        paint: {
+          "text-color": "#ffffff",
+          "text-halo-color": "rgba(0,0,0,0.85)",
+          "text-halo-width": 2
+        }
+      }
+    ]
   }
-  g.fillStyle="#"+toldo.toString(16).padStart(6,"0");
-  g.beginPath(); g.moveTo(8,168); g.lineTo(248,168); g.lineTo(238,196); g.lineTo(18,196); g.closePath(); g.fill();
-  g.fillStyle="rgba(255,255,255,.35)";
-  for(let x=18;x<240;x+=36) g.fillRect(x,168,17,28);
-  g.fillStyle="#1d2b36"; g.fillRect(24,200,150,56);
-  g.fillStyle="rgba(200,205,195,.75)"; g.fillRect(30,206,64,44); g.fillRect(102,206,64,44);
-  g.fillStyle="#3a2c20"; g.fillRect(188,198,44,58);
-  g.fillStyle="#c9a86a"; g.fillRect(222,224,6,6);
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
-}
-function texturaTelha(cor){
-  const c=document.createElement("canvas"); c.width=128; c.height=128;
-  const g=c.getContext("2d");
-  g.fillStyle="#"+cor.toString(16).padStart(6,"0"); g.fillRect(0,0,128,128);
-  g.strokeStyle="rgba(0,0,0,.28)"; g.lineWidth=3;
-  for(let y=0;y<=128;y+=16){ g.beginPath(); g.moveTo(0,y); g.lineTo(128,y); g.stroke(); }
-  for(let x=0;x<=128;x+=16){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,128); g.stroke(); }
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
-  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,3); return t;
-}
-function texturaTexto(texto,corFundo,corTexto,tam=44){
-  const c=document.createElement("canvas"); c.width=1024; c.height=160;
-  const g=c.getContext("2d");
-  if(corFundo!=="transparente"){ g.fillStyle=corFundo; g.beginPath(); g.roundRect(6,6,1012,148,74); g.fill(); }
-  g.fillStyle=corTexto; g.font=`900 ${tam}px Arial`; g.textAlign="center"; g.textBaseline="middle";
-  g.fillText(texto,512,84,970);
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
-}
-function texturaPin(icone){
-  const c=document.createElement("canvas"); c.width=c.height=256;
-  const g=c.getContext("2d");
-  g.fillStyle="#ff6a1a"; g.strokeStyle="#fff"; g.lineWidth=10;
-  g.beginPath(); g.arc(128,105,82,0,Math.PI*2); g.fill(); g.stroke();
-  g.beginPath(); g.moveTo(82,165); g.lineTo(128,248); g.lineTo(174,165); g.closePath(); g.fill();
-  g.fillStyle="#fff"; g.beginPath(); g.arc(128,105,58,0,Math.PI*2); g.fill();
-  g.font="72px Arial"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(icone,128,110);
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
-}
+});
+mapa.addControl(new maplibregl.NavigationControl({visualizePitch:true}), "bottom-right");
+mapa.touchZoomRotate.enableRotation();
 
-const chao=new THREE.Mesh(new THREE.PlaneGeometry(190,170),
-  new THREE.MeshStandardMaterial({color:0xb3a888}));
-chao.rotation.x=-Math.PI/2; chao.receiveShadow=true; cena.add(chao);
-
-for(let i=0;i<16;i++){
-  const t=i/15, z=-78+t*156, x=-62+Math.sin(t*Math.PI*1.15)*10;
-  const trecho=new THREE.Mesh(new THREE.PlaneGeometry(17,12),
-    new THREE.MeshStandardMaterial({color:0x33523f,roughness:.25,metalness:.1}));
-  trecho.rotation.x=-Math.PI/2; trecho.rotation.z=Math.cos(t*Math.PI*1.15)*.5;
-  trecho.position.set(x,.05,z); cena.add(trecho);
-}
-const nomeRio=new THREE.Mesh(new THREE.PlaneGeometry(30,4.7),
-  new THREE.MeshBasicMaterial({map:texturaTexto("RIO TIETÊ","transparente","#e8e2cc",64),transparent:true}));
-nomeRio.rotation.x=-Math.PI/2; nomeRio.rotation.z=Math.PI/2; nomeRio.position.set(-60,.15,30); cena.add(nomeRio);
-
-const mata=new THREE.Mesh(new THREE.PlaneGeometry(20,160),
-  new THREE.MeshStandardMaterial({color:0x5a7a44}));
-mata.rotation.x=-Math.PI/2; mata.position.set(-48,.04,0); mata.receiveShadow=true; cena.add(mata);
-
-function rua(x,z,larg,comp,angulo,nome){
-  const g=new THREE.Group();
-  const calcada=new THREE.Mesh(new THREE.PlaneGeometry(larg+3.4,comp),
-    new THREE.MeshStandardMaterial({color:0xcfc8ba}));
-  calcada.rotation.x=-Math.PI/2; calcada.position.y=.07; calcada.receiveShadow=true; g.add(calcada);
-  const asfalto=new THREE.Mesh(new THREE.PlaneGeometry(larg,comp),
-    new THREE.MeshStandardMaterial({color:0x3f3f46}));
-  asfalto.rotation.x=-Math.PI/2; asfalto.position.y=.1; asfalto.receiveShadow=true; g.add(asfalto);
-  for(let i=-comp/2+3;i<comp/2;i+=6){
-    const faixa=new THREE.Mesh(new THREE.PlaneGeometry(.45,3),
-      new THREE.MeshBasicMaterial({color:0xffffff}));
-    faixa.rotation.x=-Math.PI/2; faixa.position.set(0,.14,i); g.add(faixa);
-  }
-  if(nome){
-    const placa=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(comp*.55,46),4.2),
-      new THREE.MeshBasicMaterial({map:texturaTexto(nome,"rgba(8,20,35,.92)","#ffe1ae",50),transparent:true}));
-    placa.rotation.set(-Math.PI/2,0,Math.PI/2-angulo);
-    placa.position.set(x,.18,z); cena.add(placa);
-  }
-  g.position.set(x,0,z); g.rotation.y=angulo; cena.add(g); return g;
-}
-function faixaPedestre(x,z,angulo){
-  const g=new THREE.Group();
-  for(let i=-3;i<=3;i++){
-    const f=new THREE.Mesh(new THREE.PlaneGeometry(1.1,4.6),
-      new THREE.MeshBasicMaterial({color:0xffffff}));
-    f.rotation.x=-Math.PI/2; f.position.set(i*1.7,.15,0); g.add(f);
-  }
-  g.position.set(x,0,z); g.rotation.y=angulo; cena.add(g);
-}
-
-/* Verticais paralelas do centro, como no print */
-rua(-2,-22,7,84,0,"R. SEBASTIÃO FERREIRA DOS SANTOS");
-rua(18,-34,9,74,0,"RUA CAPITÃO JOSÉ LEITE");
-rua(18,38,9,72,0,"R. DA LIBERDADE");
-rua(40,-18,8,104,0,"R. JOÃO VAGNOTTI");
-rua(46,42,7,44,-Math.PI/9,null);
-rua(-58,0,7,150,0,"AV. VER. ALMIRO DIAS DE OLIVEIRA");
-/* Av. Emancipação cortando na diagonal no topo */
-rua(-6,-54,10,132,Math.PI/2.7,"AV. EMANCIPAÇÃO");
-/* Travessas horizontais do print */
-rua(14,-46,7,86,Math.PI/2,null);
-rua(14,-24,6,80,Math.PI/2,null);
-rua(16,2,6,92,Math.PI/2,null);
-rua(20,18,7,96,Math.PI/2,null);
-rua(22,48,6,72,Math.PI/2,null);
-rua(-18,-2,6,44,Math.PI/2,null);
-/* SP-056 curvando acompanhando o rio */
-for(let i=0;i<14;i++){
-  const t=i/13, z=-72+t*144, x=-36+Math.sin(t*Math.PI*1.1)*7;
-  rua(x,z,9,13,Math.cos(t*Math.PI*1.1)*.42,i===6?"SP-056":null);
-}
-faixaPedestre(18,-40,0); faixaPedestre(18,12,0);
-faixaPedestre(11,18,Math.PI/2); faixaPedestre(25,18,Math.PI/2);
-faixaPedestre(18,-52,0);
-
-const praca=new THREE.Mesh(new THREE.BoxGeometry(18,.5,24),
-  new THREE.MeshStandardMaterial({color:0x4e9a45}));
-praca.position.set(4,.25,-8); praca.receiveShadow=true; cena.add(praca);
-const caminho=new THREE.Mesh(new THREE.PlaneGeometry(3,23),
-  new THREE.MeshStandardMaterial({color:0xe8dcc0}));
-caminho.rotation.x=-Math.PI/2; caminho.position.set(4,.55,-8); cena.add(caminho);
-
-const PAREDES=[0xf2e3c6,0xe8b48c,0xd9c7a7,0xf4f1e8,0xe6a17a,0xcfe0d8,0xf0d9a8,0xd8b8a8];
-const TOLDOS=[0xa84a32,0x7a8a7a,0x9c6b3c,0xb5522d,0x6e7f7a,0x8a5a44];
-const TELHAS=[0xa85638,0x9c4a2f,0xb5623c,0x8d8d8d];
-
-function casinha(x,z,larg,prof,alt,cor){
-  const g=new THREE.Group();
-  const toldo=TOLDOS[Math.floor(aleatorio()*TOLDOS.length)];
-  const fachada=new THREE.MeshStandardMaterial({map:texturaFachada(cor,toldo),roughness:.9});
-  const lado=new THREE.MeshStandardMaterial({color:cor,roughness:.95});
-  const corpo=new THREE.Mesh(new THREE.BoxGeometry(larg,alt,prof),
-    [lado,lado,lado,lado,fachada,lado]);
-  corpo.position.y=alt/2; corpo.castShadow=true; corpo.receiveShadow=true; g.add(corpo);
-  const telhado=new THREE.Mesh(new THREE.ConeGeometry(Math.max(larg,prof)*.8,2.4,4),
-    new THREE.MeshStandardMaterial({map:texturaTelha(TELHAS[Math.floor(aleatorio()*TELHAS.length)]),roughness:.95}));
-  telhado.rotation.y=Math.PI/4;
-  telhado.scale.set(larg/Math.max(larg,prof),1,prof/Math.max(larg,prof));
-  telhado.position.y=alt+1.2; telhado.castShadow=true; g.add(telhado);
-  const caixa=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1,10),
-    new THREE.MeshStandardMaterial({color:0x5a6a72}));
-  caixa.position.set(larg/4,alt+.5,-prof/4); g.add(caixa);
-  g.position.set(x,0,z); cena.add(g); return g;
-}
-function livre(x,z){
-  if(Math.abs(x-18)<9||Math.abs(x+2)<7||Math.abs(x-40)<8) return false;
-  if(Math.abs(z+46)<7||Math.abs(z+24)<6||Math.abs(z-2)<6||Math.abs(z-18)<7||Math.abs(z-48)<6) return false;
-  if(x<-26) return false;
-  if(Math.abs(x-4)<13&&Math.abs(z+8)<15) return false;
-  return !LOJAS.some(l=>Math.abs(l.x-x)<9&&Math.abs(l.z-z)<9);
-}
-for(let x=-22;x<=52;x+=8.5) for(let z=-64;z<=64;z+=8.5){
-  if(!livre(x,z)||aleatorio()<.18) continue;
-  casinha(x+(aleatorio()*3-1.5),z+(aleatorio()*3-1.5),
-    5.5+aleatorio()*2.5,5.5+aleatorio()*2.5,4+aleatorio()*5,
-    PAREDES[Math.floor(aleatorio()*PAREDES.length)]);
-}
-const troncoMat=new THREE.MeshStandardMaterial({color:0x6d4c2f});
-const folhaMat=new THREE.MeshStandardMaterial({color:0x2f7d32});
-function arvore(x,z){
-  const g=new THREE.Group();
-  const tronco=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,2.2,6),troncoMat);
-  tronco.position.y=1.1; g.add(tronco);
-  const copa=new THREE.Mesh(new THREE.SphereGeometry(1.8+aleatorio()*1.1,10,8),folhaMat);
-  copa.position.y=3.8; copa.castShadow=true; g.add(copa);
-  g.position.set(x,0,z); cena.add(g);
-}
-for(let i=0;i<30;i++) arvore(-3+aleatorio()*14,-18+aleatorio()*20);
-for(let i=0;i<36;i++) arvore(-56+aleatorio()*16,-72+aleatorio()*144);
-for(let i=0;i<24;i++){ const x=-22+aleatorio()*74,z=-64+aleatorio()*128; if(livre(x,z)) arvore(x,z); }
-
-const clicaveis=[], pinos={};
-LOJAS.forEach(l=>{
-  const g=casinha(l.x,l.z,9,9,l.alt,l.cor);
-  const placa=new THREE.Mesh(new THREE.PlaneGeometry(12,1.9),
-    new THREE.MeshBasicMaterial({map:texturaTexto(l.nome,"#ff6a1a","#ffffff",46),transparent:true,side:THREE.DoubleSide}));
-  placa.position.set(l.x,l.alt+2.6,l.z); cena.add(placa); l.placa=placa;
-  const pin=new THREE.Sprite(new THREE.SpriteMaterial({map:texturaPin(l.icone),transparent:true}));
-  pin.scale.set(6.5,6.5,1); pin.position.set(l.x,l.alt+7.5,l.z); pin.userData.loja=l;
-  cena.add(pin); pinos[l.id]=pin; clicaveis.push(pin);
-  g.children.forEach(m=>{m.userData.loja=l; clicaveis.push(m);});
+const pinos = {};
+LOJAS.forEach(l => {
+  const el = document.createElement("div");
+  el.className = "pin-loja";
+  el.innerHTML = `<div class="bolha">${l.icone}</div><div class="ponta"></div><div class="nome">${l.nome}</div>`;
+  el.addEventListener("click", () => selecionar(l, false));
+  pinos[l.id] = new maplibregl.Marker({element: el, anchor: "bottom"})
+    .setLngLat([l.lng, l.lat]).addTo(mapa);
+  l.elemento = el;
 });
 
-const carros=[];
-const CORES_CARRO=[0xb03a2e,0xf2f0e8,0x8a8d8f,0xd9c7a7,0x2b2b2b,0x6e7f6a,0xc0beb4];
-for(let i=0;i<12;i++){
-  const carro=new THREE.Group();
-  const corpo=new THREE.Mesh(new THREE.BoxGeometry(2.1,.95,4.3),
-    new THREE.MeshStandardMaterial({color:CORES_CARRO[i%CORES_CARRO.length],roughness:.35,metalness:.35}));
-  corpo.position.y=.75; corpo.castShadow=true; carro.add(corpo);
-  const cabine=new THREE.Mesh(new THREE.BoxGeometry(1.85,.85,2.1),
-    new THREE.MeshStandardMaterial({color:0x223344,roughness:.15,metalness:.45}));
-  cabine.position.y=1.55; carro.add(cabine);
-  carro.userData={naVertical:i%2===0,vel:(6+aleatorio()*6)*(i%4<2?1:-1),pos:-64+aleatorio()*128};
-  cena.add(carro); carros.push(carro);
-}
-const pessoas=[];
-for(let i=0;i<18;i++){
-  const p=new THREE.Group();
-  const corpo=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.8,3,8),
-    new THREE.MeshStandardMaterial({color:CORES_CARRO[i%CORES_CARRO.length]}));
-  corpo.position.y=1; p.add(corpo);
-  const cabeca=new THREE.Mesh(new THREE.SphereGeometry(.3,8,8),
-    new THREE.MeshStandardMaterial({color:0xe8b48c}));
-  cabeca.position.y=1.85; p.add(cabeca);
-  p.position.set(-3+aleatorio()*14,.5,-18+aleatorio()*20);
-  p.userData={angulo:aleatorio()*Math.PI*2,vel:.8+aleatorio()};
-  cena.add(p); pessoas.push(p);
-}
-
-let selecionada=null;
-const vitrine=document.getElementById("vitrine"), detalhe=document.getElementById("detalhe");
+let selecionada = null;
+const vitrine = document.getElementById("vitrine"), detalhe = document.getElementById("detalhe");
 function montarVitrine(filtro=""){
-  vitrine.innerHTML="";
-  LOJAS.filter(l=>(l.nome+" "+l.categoria+" "+l.rua+" "+l.itens.join(" ")).toLowerCase().includes(filtro.toLowerCase()))
-  .forEach(l=>{
-    const card=document.createElement("article");
-    card.className="loja"+(selecionada===l.id?" selecionada":"");
-    card.innerHTML=`<div class="foto"><img src="${l.foto}" alt="${l.nome}"><span class="selo">${l.icone} ${l.categoria}</span></div>
+  vitrine.innerHTML = "";
+  LOJAS.filter(l => (l.nome+" "+l.categoria+" "+l.rua+" "+l.itens.join(" ")).toLowerCase().includes(filtro.toLowerCase()))
+  .forEach(l => {
+    const card = document.createElement("article");
+    card.className = "loja" + (selecionada===l.id ? " selecionada" : "");
+    card.innerHTML = `<div class="foto"><img src="${l.foto}" alt="${l.nome}"><span class="selo">${l.icone} ${l.categoria}</span></div>
       <div class="info"><h3>${l.nome}</h3><p>${l.categoria}</p><p class="rua">📍 ${l.rua}</p></div>`;
-    card.addEventListener("click",()=>selecionar(l,true));
+    card.addEventListener("click", () => selecionar(l, true));
     vitrine.appendChild(card);
   });
-  if(!vitrine.children.length) vitrine.innerHTML='<p style="padding:10px;font-weight:800;color:#bcd3e6">Nenhuma loja encontrada 😕</p>';
+  if(!vitrine.children.length) vitrine.innerHTML = '<p style="padding:10px;font-weight:800;color:#bcd3e6">Nenhuma loja encontrada 😕</p>';
 }
-document.getElementById("busca").addEventListener("input",e=>montarVitrine(e.target.value));
+document.getElementById("busca").addEventListener("input", e => montarVitrine(e.target.value));
 
-let destinoCamera=null, destinoAlvo=null;
-function voarPara(pos,alvo){ destinoCamera=pos.clone(); destinoAlvo=alvo.clone(); }
-
-function selecionar(loja,rolar){
-  selecionada=loja.id;
+function selecionar(loja, rolar){
+  selecionada = loja.id;
   montarVitrine(document.getElementById("busca").value);
-  Object.values(pinos).forEach(p=>p.scale.set(6.5,6.5,1));
-  pinos[loja.id].scale.set(10,10,1);
-  const busca=encodeURIComponent(loja.nome+", Itaquaquecetuba - SP");
-  detalhe.innerHTML=`
+  LOJAS.forEach(l => l.elemento.classList.toggle("selecionado", l.id===loja.id));
+  const busca = encodeURIComponent(loja.nome + ", Itaquaquecetuba - SP");
+  detalhe.innerHTML = `
     <div class="capa"><img src="${loja.foto}" alt="${loja.nome}">
       <div class="titulo"><h2>${loja.icone} ${loja.nome}</h2><div class="cat">${loja.categoria}</div></div></div>
     <div class="corpo">
       <div class="end">📍 ${loja.rua} • Itaquaquecetuba - SP</div>
       <p class="desc">${loja.desc}</p>
-      <div class="tags">${loja.itens.map(i=>`<span class="tag">${i}</span>`).join("")}</div>
+      <div class="tags">${loja.itens.map(i => `<span class="tag">${i}</span>`).join("")}</div>
       <div class="botoes">
         <a class="btn-mapa" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${busca}">🧭 Como chegar</a>
-        ${loja.whatsapp?`<a class="btn-zap" target="_blank" rel="noopener" href="https://wa.me/${loja.whatsapp}">💬 WhatsApp</a>`:""}
+        ${loja.whatsapp ? `<a class="btn-zap" target="_blank" rel="noopener" href="https://wa.me/${loja.whatsapp}">💬 WhatsApp</a>` : ""}
       </div>
     </div>`;
   detalhe.classList.add("aberto");
-  voarPara(new THREE.Vector3(loja.x+22,20,loja.z+26),new THREE.Vector3(loja.x,4,loja.z));
-  if(rolar) document.getElementById("cidadeWrap").scrollIntoView({behavior:"smooth",block:"center"});
+  mapa.flyTo({center:[loja.lng, loja.lat], zoom:18, pitch:62, bearing:mapa.getBearing(), duration:1800, essential:true});
+  if(rolar) document.getElementById("cidadeWrap").scrollIntoView({behavior:"smooth", block:"center"});
 }
 
-const raio=new THREE.Raycaster(), toque=new THREE.Vector2();
-let inicioToque=null;
-renderer.domElement.addEventListener("pointerdown",e=>inicioToque=[e.clientX,e.clientY]);
-renderer.domElement.addEventListener("pointerup",e=>{
-  if(!inicioToque) return;
-  const mexeu=Math.hypot(e.clientX-inicioToque[0],e.clientY-inicioToque[1]);
-  inicioToque=null;
-  if(mexeu>8) return;
-  const r=renderer.domElement.getBoundingClientRect();
-  toque.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
-  raio.setFromCamera(toque,camera);
-  const acerto=raio.intersectObjects(clicaveis)[0];
-  if(acerto?.object.userData.loja) selecionar(acerto.object.userData.loja,false);
-});
-
-const btnGirar=document.getElementById("btnGirar");
-btnGirar.addEventListener("click",()=>{
-  controles.autoRotate=!controles.autoRotate;
-  btnGirar.classList.toggle("ativo",controles.autoRotate);
-  btnGirar.textContent=controles.autoRotate?"⏸️ Parar giro":"🔄 Girar 360°";
-});
-document.getElementById("btnCentro").addEventListener("click",()=>
-  voarPara(new THREE.Vector3(46,44,66),new THREE.Vector3(0,3,0)));
-document.getElementById("btnCima").addEventListener("click",()=>
-  voarPara(new THREE.Vector3(0,135,1),new THREE.Vector3(0,0,0)));
-
-const relogio=new THREE.Clock();
-function animar(){
-  requestAnimationFrame(animar);
-  const t=relogio.getElapsedTime();
-  LOJAS.forEach((l,i)=>{
-    pinos[l.id].position.y=l.alt+7.5+Math.sin(t*2.4+i)*.7;
-    l.placa.lookAt(camera.position.x,l.alt+2.6,camera.position.z);
-  });
-  carros.forEach(c=>{
-    c.userData.pos+=c.userData.vel*.016;
-    if(c.userData.pos>70)c.userData.pos=-70;
-    if(c.userData.pos<-70)c.userData.pos=70;
-    if(c.userData.naVertical){
-      c.position.set(18+(c.userData.vel>0?2.2:-2.2),0,c.userData.pos);
-      c.rotation.y=c.userData.vel>0?0:Math.PI;
-    }else{
-      c.position.set(c.userData.pos,0,18+(c.userData.vel>0?-2.2:2.2));
-      c.rotation.y=c.userData.vel>0?Math.PI/2:-Math.PI/2;
-    }
-  });
-  pessoas.forEach(p=>{
-    p.position.x+=Math.cos(p.userData.angulo)*p.userData.vel*.016;
-    p.position.z+=Math.sin(p.userData.angulo)*p.userData.vel*.016;
-    p.position.y=.5+Math.abs(Math.sin(t*7+p.userData.angulo))*.12;
-    if(p.position.x<-5||p.position.x>13||p.position.z<-20||p.position.z>4)
-      p.userData.angulo+=Math.PI;
-  });
-  if(destinoCamera){
-    camera.position.lerp(destinoCamera,.055);
-    controles.target.lerp(destinoAlvo,.07);
-    if(camera.position.distanceTo(destinoCamera)<.6) destinoCamera=null;
-  }
-  controles.update();
-  renderer.render(cena,camera);
+let girando = false, animacaoGiro = null;
+const btnGirar = document.getElementById("btnGirar");
+function passoGiro(){
+  if(!girando) return;
+  mapa.setBearing(mapa.getBearing() + 0.35);
+  animacaoGiro = requestAnimationFrame(passoGiro);
 }
-tamanho(); montarVitrine(); animar();
+btnGirar.addEventListener("click", () => {
+  girando = !girando;
+  btnGirar.classList.toggle("ativo", girando);
+  btnGirar.textContent = girando ? "⏸️ Parar giro" : "🔄 Girar 360°";
+  if(girando) passoGiro(); else cancelAnimationFrame(animacaoGiro);
+});
+mapa.on("dragstart", () => {
+  if(girando){ girando=false; btnGirar.classList.remove("ativo"); btnGirar.textContent="🔄 Girar 360°"; cancelAnimationFrame(animacaoGiro); }
+});
+document.getElementById("btnCentro").addEventListener("click", () =>
+  mapa.flyTo({center:[-46.3428,-23.4872], zoom:16.2, pitch:58, bearing:-18, duration:1600, essential:true}));
+document.getElementById("btnCima").addEventListener("click", () =>
+  mapa.flyTo({center:[-46.3428,-23.4872], zoom:16.4, pitch:0, bearing:0, duration:1600, essential:true}));
+
+montarVitrine();
 </script>
 </body>
 </html>
