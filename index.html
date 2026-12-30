@@ -33,7 +33,7 @@
   .mapa-topo{display:flex;gap:8px;padding:2px 16px 10px}
   .mapa-topo button{flex:1;padding:12px 6px;border-radius:999px;border:3px solid #274b68;background:#122a42;color:#fff;font-weight:900;font-size:14px;cursor:pointer}
   .mapa-topo button.ativo{background:#ff8a3d;color:#201203;border-color:#ff8a3d}
-  .cidade-wrap{position:relative;margin:0 10px;border:3px solid #274b68;border-radius:24px;overflow:hidden;height:66vh;min-height:460px;background:linear-gradient(#8ec9e8,#dff3ff)}
+  .cidade-wrap{position:relative;margin:0 10px;border:3px solid #274b68;border-radius:24px;overflow:hidden;height:66vh;min-height:460px;background:#e6e2d4}
   #cidade{position:absolute;inset:0;touch-action:none}
   .dica{position:absolute;left:12px;top:12px;z-index:5;background:rgba(8,20,35,.9);border:2px solid #ff8a3d;color:#ffe1ae;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;pointer-events:none}
   .detalhe{margin:16px;background:#10283f;border:3px solid #274b68;border-radius:24px;overflow:hidden;display:none}
@@ -86,29 +86,28 @@
 </div>
 
 <section class="detalhe" id="detalhe"></section>
-<footer>Miniatura 3D do centro de Itaquá: Praça Padre João Alvares,<br>R. Cap. José Leite, R. Padre Anchieta, R. da Liberdade e SP-056.</footer>
+<footer>Miniatura 3D do centro de Itaquá: Praça Padre João Alvares,<br>R. Cap. José Leite, R. Sebastião Ferreira dos Santos,<br>R. João Vagnotti, R. da Liberdade, Av. Emancipação e SP-056.</footer>
 
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-/* Lojas do centro — posição na miniatura seguindo o print do satélite */
 const LOJAS = [
-  {id:"praca",nome:"Praça Padre João Alvares",categoria:"Local público",rua:"Centro",icone:"⛪",foto:"loja-natura.jpg",cor:0xf5e6c8,x:4,z:-20,alt:6,desc:"A praça central de Itaquá, coração do comércio da cidade.",itens:["Praça","Igreja","Comércio ao redor"],whatsapp:""},
-  {id:"natura",nome:"Natura",categoria:"Beleza e cosméticos",rua:"R. Cap. José Leite",icone:"💄",foto:"loja-natura.jpg",cor:0xff8fab,x:26,z:-24,alt:7,desc:"Perfumes, maquiagem, cremes e kits para presente.",itens:["Perfumes","Maquiagem","Kits presente"],whatsapp:""},
-  {id:"torra",nome:"Lojas Torra",categoria:"Moda",rua:"R. Cap. José Leite",icone:"👕",foto:"loja-roupas.jpg",cor:0xb388ff,x:26,z:-40,alt:8,desc:"Roupa pra família toda com preço de centro.",itens:["Masculino","Feminino","Infantil"],whatsapp:""},
-  {id:"magalu",nome:"Magalu",categoria:"Eletro e móveis",rua:"R. Cap. José Leite",icone:"📱",foto:"loja-celular.jpg",cor:0x38bdf8,x:26,z:-8,alt:8,desc:"Celulares, TV, geladeira, móveis e tudo pra casa.",itens:["Celulares","TV e som","Móveis"],whatsapp:""},
-  {id:"previna",nome:"Hospital Previna 24h",categoria:"Saúde",rua:"Centro",icone:"🏥",foto:"loja-medico.jpg",cor:0xffffff,x:30,z:8,alt:10,desc:"Hospital Previna Itaquaquecetuba, atendimento 24 horas.",itens:["24 horas","Urgência"],whatsapp:""},
-  {id:"farmacia",nome:"Farmácia Central",categoria:"Farmácia",rua:"Esquina R. Cap. José Leite x R. Padre Anchieta",icone:"💊",foto:"loja-farmacia.jpg",cor:0x2fbf71,x:26,z:22,alt:7,desc:"Medicamentos, perfumaria e aferição de pressão.",itens:["Medicamentos","Perfumaria"],whatsapp:""},
-  {id:"mercado",nome:"X Supermercados",categoria:"Mercado",rua:"R. Padre Anchieta",icone:"🛒",foto:"loja-mercado.jpg",cor:0x2ea6d8,x:-14,z:22,alt:6,desc:"Açougue, padaria, hortifruti e ofertas do dia.",itens:["Açougue","Padaria","Hortifruti"],whatsapp:""},
-  {id:"liceu",nome:"Liceu Brasil",categoria:"Escola",rua:"R. da Liberdade",icone:"🎓",foto:"loja-otica.jpg",cor:0xffd21f,x:28,z:34,alt:8,desc:"Escola no centro, pertinho da R. da Liberdade.",itens:["Escola","Ensino"],whatsapp:""},
-  {id:"padaria",nome:"Padaria & Pizzaria Cândido",categoria:"Padaria e pizza",rua:"Centro",icone:"🥖",foto:"loja-padaria.jpg",cor:0xffb26b,x:8,z:40,alt:6,desc:"Pão quentinho, pizza e café da manhã completo.",itens:["Pão quentinho","Pizza","Café"],whatsapp:""},
+  {id:"praca",nome:"Praça Padre João Alvares",categoria:"Local público",rua:"Centro",icone:"⛪",foto:"loja-natura.jpg",cor:0xf5e6c8,x:4,z:-8,alt:6,desc:"A praça central de Itaquá, coração do comércio da cidade.",itens:["Praça","Igreja","Comércio ao redor"],whatsapp:""},
+  {id:"natura",nome:"Natura",categoria:"Beleza e cosméticos",rua:"R. Cap. José Leite",icone:"💄",foto:"loja-natura.jpg",cor:0xe8c9a8,x:27,z:-30,alt:7,desc:"Perfumes, maquiagem, cremes e kits para presente.",itens:["Perfumes","Maquiagem","Kits presente"],whatsapp:""},
+  {id:"torra",nome:"Lojas Torra",categoria:"Moda",rua:"R. Cap. José Leite",icone:"👕",foto:"loja-roupas.jpg",cor:0xd9c7a7,x:27,z:-46,alt:8,desc:"Roupa pra família toda com preço de centro.",itens:["Masculino","Feminino","Infantil"],whatsapp:""},
+  {id:"magalu",nome:"Magalu",categoria:"Eletro e móveis",rua:"R. Cap. José Leite",icone:"📱",foto:"loja-celular.jpg",cor:0xe3d5bd,x:27,z:-16,alt:8,desc:"Celulares, TV, geladeira, móveis e tudo pra casa.",itens:["Celulares","TV e som","Móveis"],whatsapp:""},
+  {id:"previna",nome:"Hospital Previna 24h",categoria:"Saúde",rua:"Centro",icone:"🏥",foto:"loja-medico.jpg",cor:0xffffff,x:28,z:8,alt:10,desc:"Hospital Previna Itaquaquecetuba, atendimento 24 horas.",itens:["24 horas","Urgência"],whatsapp:""},
+  {id:"farmacia",nome:"Farmácia Central",categoria:"Farmácia",rua:"R. da Liberdade",icone:"💊",foto:"loja-farmacia.jpg",cor:0xcfe0d8,x:27,z:24,alt:7,desc:"Medicamentos, perfumaria e aferição de pressão.",itens:["Medicamentos","Perfumaria"],whatsapp:""},
+  {id:"mercado",nome:"X Supermercados",categoria:"Mercado",rua:"Centro",icone:"🛒",foto:"loja-mercado.jpg",cor:0xd8cfb8,x:-10,z:16,alt:6,desc:"Açougue, padaria, hortifruti e ofertas do dia.",itens:["Açougue","Padaria","Hortifruti"],whatsapp:""},
+  {id:"liceu",nome:"Liceu Brasil",categoria:"Escola",rua:"R. da Liberdade",icone:"🎓",foto:"loja-otica.jpg",cor:0xe8d9ae,x:8,z:30,alt:8,desc:"Escola no centro, pertinho da R. da Liberdade.",itens:["Escola","Ensino"],whatsapp:""},
+  {id:"padaria",nome:"Padaria & Pizzaria Cândido",categoria:"Padaria e pizza",rua:"Centro",icone:"🥖",foto:"loja-padaria.jpg",cor:0xe0b48c,x:27,z:42,alt:6,desc:"Pão quentinho, pizza e café da manhã completo.",itens:["Pão quentinho","Pizza","Café"],whatsapp:""},
 ];
 
 const wrap=document.getElementById("cidade");
 const cena=new THREE.Scene();
-cena.background=new THREE.Color(0xa8d8f0);
-cena.fog=new THREE.Fog(0xa8d8f0,190,360);
+cena.background=new THREE.Color(0xe6e2d4);
+cena.fog=new THREE.Fog(0xe6e2d4,190,360);
 const camera=new THREE.PerspectiveCamera(50,1,.1,700);
 camera.position.set(46,44,66);
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -138,7 +137,6 @@ addEventListener("resize",tamanho);
 
 let semente=7; const aleatorio=()=>(semente=(semente*1103515245+12345)%2147483648)/2147483648;
 
-/* Fachada realista: parede, janelas, vitrine e toldo da lojinha */
 function texturaFachada(cor,toldo){
   const c=document.createElement("canvas"); c.width=256; c.height=256;
   const g=c.getContext("2d");
@@ -147,7 +145,7 @@ function texturaFachada(cor,toldo){
   for(let i=0;i<40;i++) g.fillRect(aleatorio()*256,aleatorio()*180,3,3);
   for(let y=18;y<130;y+=52) for(let x=20;x<220;x+=58){
     g.fillStyle="#2b3a45"; g.fillRect(x,y,38,40);
-    g.fillStyle="rgba(190,225,245,.85)"; g.fillRect(x+3,y+3,15,34);
+    g.fillStyle="rgba(210,215,205,.85)"; g.fillRect(x+3,y+3,15,34);
     g.strokeStyle="#f5f0e6"; g.lineWidth=4; g.strokeRect(x,y,38,40);
   }
   g.fillStyle="#"+toldo.toString(16).padStart(6,"0");
@@ -155,7 +153,7 @@ function texturaFachada(cor,toldo){
   g.fillStyle="rgba(255,255,255,.35)";
   for(let x=18;x<240;x+=36) g.fillRect(x,168,17,28);
   g.fillStyle="#1d2b36"; g.fillRect(24,200,150,56);
-  g.fillStyle="rgba(170,215,240,.75)"; g.fillRect(30,206,64,44); g.fillRect(102,206,64,44);
+  g.fillStyle="rgba(200,205,195,.75)"; g.fillRect(30,206,64,44); g.fillRect(102,206,64,44);
   g.fillStyle="#3a2c20"; g.fillRect(188,198,44,58);
   g.fillStyle="#c9a86a"; g.fillRect(222,224,6,6);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
@@ -189,26 +187,23 @@ function texturaPin(icone){
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
 }
 
-/* Chão: quadras do centro */
 const chao=new THREE.Mesh(new THREE.PlaneGeometry(190,170),
-  new THREE.MeshStandardMaterial({color:0x9db380}));
+  new THREE.MeshStandardMaterial({color:0xb3a888}));
 chao.rotation.x=-Math.PI/2; chao.receiveShadow=true; cena.add(chao);
 
-/* Rio Tietê curvando no lado oeste, igual ao print */
 for(let i=0;i<16;i++){
   const t=i/15, z=-78+t*156, x=-62+Math.sin(t*Math.PI*1.15)*10;
   const trecho=new THREE.Mesh(new THREE.PlaneGeometry(17,12),
-    new THREE.MeshStandardMaterial({color:0x2e7fa8,roughness:.2,metalness:.15}));
+    new THREE.MeshStandardMaterial({color:0x33523f,roughness:.25,metalness:.1}));
   trecho.rotation.x=-Math.PI/2; trecho.rotation.z=Math.cos(t*Math.PI*1.15)*.5;
   trecho.position.set(x,.05,z); cena.add(trecho);
 }
 const nomeRio=new THREE.Mesh(new THREE.PlaneGeometry(30,4.7),
-  new THREE.MeshBasicMaterial({map:texturaTexto("RIO TIETÊ","transparente","#075985",64),transparent:true}));
+  new THREE.MeshBasicMaterial({map:texturaTexto("RIO TIETÊ","transparente","#e8e2cc",64),transparent:true}));
 nomeRio.rotation.x=-Math.PI/2; nomeRio.rotation.z=Math.PI/2; nomeRio.position.set(-60,.15,30); cena.add(nomeRio);
 
-/* Mata verde entre o rio e a SP-056 */
 const mata=new THREE.Mesh(new THREE.PlaneGeometry(20,160),
-  new THREE.MeshStandardMaterial({color:0x5d8a4a}));
+  new THREE.MeshStandardMaterial({color:0x5a7a44}));
 mata.rotation.x=-Math.PI/2; mata.position.set(-48,.04,0); mata.receiveShadow=true; cena.add(mata);
 
 function rua(x,z,larg,comp,angulo,nome){
@@ -225,9 +220,10 @@ function rua(x,z,larg,comp,angulo,nome){
     faixa.rotation.x=-Math.PI/2; faixa.position.set(0,.14,i); g.add(faixa);
   }
   if(nome){
-    const placa=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(comp*.5,42),4.2),
+    const placa=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(comp*.55,46),4.2),
       new THREE.MeshBasicMaterial({map:texturaTexto(nome,"rgba(8,20,35,.92)","#ffe1ae",50),transparent:true}));
-    placa.rotation.x=-Math.PI/2; placa.rotation.z=Math.PI/2; placa.position.y=.18; g.add(placa);
+    placa.rotation.set(-Math.PI/2,0,Math.PI/2-angulo);
+    placa.position.set(x,.18,z); cena.add(placa);
   }
   g.position.set(x,0,z); g.rotation.y=angulo; cena.add(g); return g;
 }
@@ -241,33 +237,40 @@ function faixaPedestre(x,z,angulo){
   g.position.set(x,0,z); g.rotation.y=angulo; cena.add(g);
 }
 
-/* Ruas do centro exatamente como no print do satélite */
-rua(18,0,9,150,0,"RUA CAPITÃO JOSÉ LEITE");
-rua(0,16,9,120,Math.PI/2,"RUA PADRE ANCHIETA");
-rua(0,-34,8,110,Math.PI/2,"R. DOM TOMÁS FREI");
-rua(12,44,8,62,Math.PI/7,"R. DA LIBERDADE");
-rua(-16,-6,7,86,Math.PI/2,"R. VICENTE LEPORACE");
-rua(38,-4,8,130,0,"R. JOÃO VAGNOTTI");
-rua(-2,-56,9,120,Math.PI/2.35,"AV. EMANCIPAÇÃO");
+/* Verticais paralelas do centro, como no print */
+rua(-2,-22,7,84,0,"R. SEBASTIÃO FERREIRA DOS SANTOS");
+rua(18,-34,9,74,0,"RUA CAPITÃO JOSÉ LEITE");
+rua(18,38,9,72,0,"R. DA LIBERDADE");
+rua(40,-18,8,104,0,"R. JOÃO VAGNOTTI");
+rua(46,42,7,44,-Math.PI/9,null);
+rua(-58,0,7,150,0,"AV. VER. ALMIRO DIAS DE OLIVEIRA");
+/* Av. Emancipação cortando na diagonal no topo */
+rua(-6,-54,10,132,Math.PI/2.7,"AV. EMANCIPAÇÃO");
+/* Travessas horizontais do print */
+rua(14,-46,7,86,Math.PI/2,null);
+rua(14,-24,6,80,Math.PI/2,null);
+rua(16,2,6,92,Math.PI/2,null);
+rua(20,18,7,96,Math.PI/2,null);
+rua(22,48,6,72,Math.PI/2,null);
+rua(-18,-2,6,44,Math.PI/2,null);
 /* SP-056 curvando acompanhando o rio */
 for(let i=0;i<14;i++){
   const t=i/13, z=-72+t*144, x=-36+Math.sin(t*Math.PI*1.1)*7;
   rua(x,z,9,13,Math.cos(t*Math.PI*1.1)*.42,i===6?"SP-056":null);
 }
-faixaPedestre(18,10,0); faixaPedestre(18,22,0);
-faixaPedestre(11,16,Math.PI/2); faixaPedestre(25,16,Math.PI/2);
-faixaPedestre(18,-40,0); faixaPedestre(18,-28,0);
+faixaPedestre(18,-40,0); faixaPedestre(18,12,0);
+faixaPedestre(11,18,Math.PI/2); faixaPedestre(25,18,Math.PI/2);
+faixaPedestre(18,-52,0);
 
-/* Praça Padre João Alvares com igreja e árvores */
-const praca=new THREE.Mesh(new THREE.BoxGeometry(22,.5,30),
+const praca=new THREE.Mesh(new THREE.BoxGeometry(18,.5,24),
   new THREE.MeshStandardMaterial({color:0x4e9a45}));
-praca.position.set(4,.25,-20); praca.receiveShadow=true; cena.add(praca);
-const caminho=new THREE.Mesh(new THREE.PlaneGeometry(3,29),
+praca.position.set(4,.25,-8); praca.receiveShadow=true; cena.add(praca);
+const caminho=new THREE.Mesh(new THREE.PlaneGeometry(3,23),
   new THREE.MeshStandardMaterial({color:0xe8dcc0}));
-caminho.rotation.x=-Math.PI/2; caminho.position.set(4,.55,-20); cena.add(caminho);
+caminho.rotation.x=-Math.PI/2; caminho.position.set(4,.55,-8); cena.add(caminho);
 
 const PAREDES=[0xf2e3c6,0xe8b48c,0xd9c7a7,0xf4f1e8,0xe6a17a,0xcfe0d8,0xf0d9a8,0xd8b8a8];
-const TOLDOS=[0xc0392b,0x2471a3,0x1e8449,0xd4ac0d,0x7d3c98,0xca6f1e];
+const TOLDOS=[0xa84a32,0x7a8a7a,0x9c6b3c,0xb5522d,0x6e7f7a,0x8a5a44];
 const TELHAS=[0xa85638,0x9c4a2f,0xb5623c,0x8d8d8d];
 
 function casinha(x,z,larg,prof,alt,cor){
@@ -284,16 +287,15 @@ function casinha(x,z,larg,prof,alt,cor){
   telhado.scale.set(larg/Math.max(larg,prof),1,prof/Math.max(larg,prof));
   telhado.position.y=alt+1.2; telhado.castShadow=true; g.add(telhado);
   const caixa=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1,10),
-    new THREE.MeshStandardMaterial({color:0x3a6ea8}));
+    new THREE.MeshStandardMaterial({color:0x5a6a72}));
   caixa.position.set(larg/4,alt+.5,-prof/4); g.add(caixa);
   g.position.set(x,0,z); cena.add(g); return g;
 }
 function livre(x,z){
-  if(Math.abs(x-18)<9||Math.abs(z-16)<9||Math.abs(z+34)<8) return false;
-  if(Math.abs(x-38)<8||Math.abs(z+6)<7) return false;
+  if(Math.abs(x-18)<9||Math.abs(x+2)<7||Math.abs(x-40)<8) return false;
+  if(Math.abs(z+46)<7||Math.abs(z+24)<6||Math.abs(z-2)<6||Math.abs(z-18)<7||Math.abs(z-48)<6) return false;
   if(x<-26) return false;
-  if(Math.abs(x-4)<15&&Math.abs(z+20)<18) return false;
-  if(z>26&&Math.abs(x-(12-(z-44)*.45))<8) return false;
+  if(Math.abs(x-4)<13&&Math.abs(z+8)<15) return false;
   return !LOJAS.some(l=>Math.abs(l.x-x)<9&&Math.abs(l.z-z)<9);
 }
 for(let x=-22;x<=52;x+=8.5) for(let z=-64;z<=64;z+=8.5){
@@ -312,11 +314,10 @@ function arvore(x,z){
   copa.position.y=3.8; copa.castShadow=true; g.add(copa);
   g.position.set(x,0,z); cena.add(g);
 }
-for(let i=0;i<30;i++) arvore(-5+aleatorio()*18,-33+aleatorio()*26);
+for(let i=0;i<30;i++) arvore(-3+aleatorio()*14,-18+aleatorio()*20);
 for(let i=0;i<36;i++) arvore(-56+aleatorio()*16,-72+aleatorio()*144);
 for(let i=0;i<24;i++){ const x=-22+aleatorio()*74,z=-64+aleatorio()*128; if(livre(x,z)) arvore(x,z); }
 
-/* Lojinhas em destaque com placa e pin */
 const clicaveis=[], pinos={};
 LOJAS.forEach(l=>{
   const g=casinha(l.x,l.z,9,9,l.alt,l.cor);
@@ -329,9 +330,8 @@ LOJAS.forEach(l=>{
   g.children.forEach(m=>{m.userData.loja=l; clicaveis.push(m);});
 });
 
-/* Carrinhos andando no centro */
 const carros=[];
-const CORES_CARRO=[0xef4444,0xffffff,0x38bdf8,0xffd21f,0x222222,0x2fbf71,0xc0c0c0];
+const CORES_CARRO=[0xb03a2e,0xf2f0e8,0x8a8d8f,0xd9c7a7,0x2b2b2b,0x6e7f6a,0xc0beb4];
 for(let i=0;i<12;i++){
   const carro=new THREE.Group();
   const corpo=new THREE.Mesh(new THREE.BoxGeometry(2.1,.95,4.3),
@@ -343,7 +343,6 @@ for(let i=0;i<12;i++){
   carro.userData={naVertical:i%2===0,vel:(6+aleatorio()*6)*(i%4<2?1:-1),pos:-64+aleatorio()*128};
   cena.add(carro); carros.push(carro);
 }
-/* Pessoinhas andando na praça e nas calçadas */
 const pessoas=[];
 for(let i=0;i<18;i++){
   const p=new THREE.Group();
@@ -353,7 +352,7 @@ for(let i=0;i<18;i++){
   const cabeca=new THREE.Mesh(new THREE.SphereGeometry(.3,8,8),
     new THREE.MeshStandardMaterial({color:0xe8b48c}));
   cabeca.position.y=1.85; p.add(cabeca);
-  p.position.set(-4+aleatorio()*16,.5,-32+aleatorio()*24);
+  p.position.set(-3+aleatorio()*14,.5,-18+aleatorio()*20);
   p.userData={angulo:aleatorio()*Math.PI*2,vel:.8+aleatorio()};
   cena.add(p); pessoas.push(p);
 }
@@ -443,7 +442,7 @@ function animar(){
       c.position.set(18+(c.userData.vel>0?2.2:-2.2),0,c.userData.pos);
       c.rotation.y=c.userData.vel>0?0:Math.PI;
     }else{
-      c.position.set(c.userData.pos,0,16+(c.userData.vel>0?-2.2:2.2));
+      c.position.set(c.userData.pos,0,18+(c.userData.vel>0?-2.2:2.2));
       c.rotation.y=c.userData.vel>0?Math.PI/2:-Math.PI/2;
     }
   });
@@ -451,7 +450,7 @@ function animar(){
     p.position.x+=Math.cos(p.userData.angulo)*p.userData.vel*.016;
     p.position.z+=Math.sin(p.userData.angulo)*p.userData.vel*.016;
     p.position.y=.5+Math.abs(Math.sin(t*7+p.userData.angulo))*.12;
-    if(p.position.x<-6||p.position.x>14||p.position.z<-34||p.position.z>-6)
+    if(p.position.x<-5||p.position.x>13||p.position.z<-20||p.position.z>4)
       p.userData.angulo+=Math.PI;
   });
   if(destinoCamera){
