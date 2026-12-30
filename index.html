@@ -109,20 +109,20 @@
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const LOJAS = [
-  {id:"praca",nome:"Praça Padre João Alvares",categoria:"Local público",rua:"Centro",icone:"⛪",foto:"loja-natura.jpg",lat:-23.4865,lng:-46.3430,desc:"A praça central de Itaquá, coração do comércio da cidade.",itens:["Praça","Igreja","Comércio ao redor"],whatsapp:""},
-  {id:"torra",nome:"Lojas Torra",categoria:"Moda",rua:"R. Cap. José Leite",icone:"👕",foto:"loja-roupas.jpg",lat:-23.4846,lng:-46.3412,desc:"Roupa pra família toda com preço de centro.",itens:["Masculino","Feminino","Infantil"],whatsapp:""},
-  {id:"natura",nome:"Natura",categoria:"Beleza e cosméticos",rua:"R. Cap. José Leite",icone:"💄",foto:"loja-natura.jpg",lat:-23.4860,lng:-46.3418,desc:"Perfumes, maquiagem, cremes e kits para presente.",itens:["Perfumes","Maquiagem","Kits presente"],whatsapp:""},
-  {id:"magalu",nome:"Magalu",categoria:"Eletro e móveis",rua:"R. Cap. José Leite",icone:"📱",foto:"loja-celular.jpg",lat:-23.4872,lng:-46.3408,desc:"Celulares, TV, geladeira, móveis e tudo pra casa.",itens:["Celulares","TV e som","Móveis"],whatsapp:""},
-  {id:"previna",nome:"Hospital Previna 24h",categoria:"Saúde",rua:"Centro",icone:"🏥",foto:"loja-medico.jpg",lat:-23.4880,lng:-46.3424,desc:"Hospital Previna Itaquaquecetuba, atendimento 24 horas.",itens:["24 horas","Urgência"],whatsapp:""},
-  {id:"farmacia",nome:"Farmácia Central",categoria:"Farmácia",rua:"R. da Liberdade",icone:"💊",foto:"loja-farmacia.jpg",lat:-23.4888,lng:-46.3416,desc:"Medicamentos, perfumaria e aferição de pressão.",itens:["Medicamentos","Perfumaria"],whatsapp:""},
-  {id:"mercado",nome:"X Supermercados",categoria:"Mercado",rua:"Centro",icone:"🛒",foto:"loja-mercado.jpg",lat:-23.4882,lng:-46.3442,desc:"Açougue, padaria, hortifruti e ofertas do dia.",itens:["Açougue","Padaria","Hortifruti"],whatsapp:""},
-  {id:"liceu",nome:"Liceu Brasil",categoria:"Escola",rua:"R. da Liberdade",icone:"🎓",foto:"loja-otica.jpg",lat:-23.4892,lng:-46.3432,desc:"Escola no centro, pertinho da R. da Liberdade.",itens:["Escola","Ensino"],whatsapp:""},
-  {id:"padaria",nome:"Padaria & Pizzaria Cândido",categoria:"Padaria e pizza",rua:"Centro",icone:"🥖",foto:"loja-padaria.jpg",lat:-23.4898,lng:-46.3410,desc:"Pão quentinho, pizza e café da manhã completo.",itens:["Pão quentinho","Pizza","Café"],whatsapp:""},
+  {id:"praca",nome:"Praça Padre João Alvares",categoria:"Local público",rua:"Centro",icone:"⛪",foto:"loja-natura.jpg",lat:-23.475686,lng:-46.35171,desc:"A praça central de Itaquá, coração do comércio da cidade.",itens:["Praça","Igreja","Comércio ao redor"],whatsapp:""},
+  {id:"torra",nome:"Lojas Torra",categoria:"Moda",rua:"Praça dos Expedicionários, 20",icone:"👕",foto:"loja-roupas.jpg",lat:-23.476464,lng:-46.353704,desc:"Roupa pra família toda com preço de centro.",itens:["Masculino","Feminino","Infantil"],whatsapp:""},
+  {id:"natura",nome:"Natura",categoria:"Beleza e cosméticos",rua:"R. Sebastião Ferreira dos Santos, 102",icone:"💄",foto:"loja-natura.jpg",lat:-23.476685,lng:-46.352404,desc:"Perfumes, maquiagem, cremes e kits para presente.",itens:["Perfumes","Maquiagem","Kits presente"],whatsapp:""},
+  {id:"magalu",nome:"Magalu",categoria:"Eletro e móveis",rua:"R. Cap. José Leite",icone:"📱",foto:"loja-celular.jpg",lat:-23.4760,lng:-46.3528,desc:"Celulares, TV, geladeira, móveis e tudo pra casa.",itens:["Celulares","TV e som","Móveis"],whatsapp:""},
+  {id:"previna",nome:"Hospital Previna 24h",categoria:"Saúde",rua:"Praça Padre João Álvares, 27",icone:"🏥",foto:"loja-medico.jpg",lat:-23.474383,lng:-46.351012,desc:"Hospital Previna Itaquaquecetuba, atendimento 24 horas.",itens:["24 horas","Urgência"],whatsapp:""},
+  {id:"farmacia",nome:"Farmácia Central",categoria:"Farmácia",rua:"Centro",icone:"💊",foto:"loja-farmacia.jpg",lat:-23.4752,lng:-46.3526,desc:"Medicamentos, perfumaria e aferição de pressão.",itens:["Medicamentos","Perfumaria"],whatsapp:""},
+  {id:"mercado",nome:"X Supermercados",categoria:"Mercado",rua:"Centro",icone:"🛒",foto:"loja-mercado.jpg",lat:-23.4748,lng:-46.3534,desc:"Açougue, padaria, hortifruti e ofertas do dia.",itens:["Açougue","Padaria","Hortifruti"],whatsapp:""},
+  {id:"liceu",nome:"Liceu Brasil",categoria:"Escola",rua:"R. da Liberdade, 45",icone:"🎓",foto:"loja-otica.jpg",lat:-23.474144,lng:-46.350242,desc:"Escola no centro, pertinho da R. da Liberdade.",itens:["Escola","Ensino"],whatsapp:""},
+  {id:"padaria",nome:"Padaria & Pizzaria Cândido",categoria:"Padaria e pizza",rua:"Centro",icone:"🥖",foto:"loja-padaria.jpg",lat:-23.4746,lng:-46.3522,desc:"Pão quentinho, pizza e café da manhã completo.",itens:["Pão quentinho","Pizza","Café"],whatsapp:""},
 ];
 
 const mapa = new maplibregl.Map({
   container: "mapa",
-  center: [-46.3428, -23.4872],
+  center: [-46.3518, -23.4755],
   zoom: 16.2,
   pitch: 58,
   bearing: -18,
@@ -251,11 +251,10 @@ mapa.on("dragstart", () => {
   if(girando){ girando=false; btnGirar.classList.remove("ativo"); btnGirar.textContent="🔄 Girar 360°"; cancelAnimationFrame(animacaoGiro); }
 });
 document.getElementById("btnCentro").addEventListener("click", () =>
-  mapa.flyTo({center:[-46.3428,-23.4872], zoom:16.2, pitch:58, bearing:-18, duration:1600, essential:true}));
+  mapa.flyTo({center:[-46.3518,-23.4755], zoom:16.2, pitch:58, bearing:-18, duration:1600, essential:true}));
 document.getElementById("btnCima").addEventListener("click", () =>
-  mapa.flyTo({center:[-46.3428,-23.4872], zoom:16.4, pitch:0, bearing:0, duration:1600, essential:true}));
+  mapa.flyTo({center:[-46.3518,-23.4755], zoom:16.4, pitch:0, bearing:0, duration:1600, essential:true}));
 
-/* Vista da rua: foto real do chão (Google Street View) na frente da loja */
 function verDaRua(id){
   const loja = LOJAS.find(l => l.id === id);
   if(!loja) return;
