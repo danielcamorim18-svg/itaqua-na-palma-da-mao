@@ -1,850 +1,398 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Itaquá na Palma da Mão</title>
-
-  <link rel="manifest" href="manifest.json" />
-  <link
-    rel="logo"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M32 10c-9.9 0-18 7.8-18 17.5C14 41.5 32 54 32 54s18-12.5 18-26.5C50 17.8 41.9 10 32 10z' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='27' r='7' fill='%230f172a'/%3E%3C/svg%3E"
-  />
-  <link
-    rel="apple-touch-icon"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M32 10c-9.9 0-18 7.8-18 17.5C14 41.5 32 54 32 54s18-12.5 18-26.5C50 17.8 41.9 10 32 10z' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='27' r='7' fill='%230f172a'/%3E%3C/svg%3E"
-  />
-
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    html, body { width: 100%; height: 100%; background: #090f1c; color: #f8fafc; overflow: hidden; }
-
-    .app { position: relative; width: 100%; max-width: 560px; height: 100dvh; margin: 0 auto; overflow: hidden; background: #0f172a; }
-
-    .hud { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 30; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-    .hud > * { pointer-events: auto; }
-    .search { display: flex; align-items: center; gap: 6px; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 8px 10px; }
-    .search input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #fff; font-size: 13px; }
-    .btn-mini { background: rgba(255,255,255,0.14); color: #fff; border: none; border-radius: 10px; padding: 6px 8px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .btn-mini.on { background: #f59e0b; color: #0f172a; }
-
-    .hud-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .pill { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56,189,248,0.45); color: #e0f2fe; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; }
-    .tag-edit { background: rgba(245,158,11,0.22); border: 1px solid #f59e0b; color: #fde68a; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; display: none; }
-    .tag-edit.show { display: inline-block; }
-
-    .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-    .chips::-webkit-scrollbar { display: none; }
-    .chip { flex: 0 0 auto; background: rgba(15,23,42,0.88); color: #fff; border: 1px solid rgba(245,158,11,0.7); border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .chip.active { background: #f59e0b; color: #0f172a; }
-
-    .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; background: #090f1c; }
-    .canvas { position: relative; width: 100%; height: 100%; transform-origin: center center; will-change: transform; }
-    .canvas.anim { transition: transform 0.25s ease; }
-
-    .mapa-stage { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    .mapa-img {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      height: auto;
-      max-height: 100%;
-      object-fit: contain;
-      display: block;
-      pointer-events: none;
-      user-select: none;
-    }
-    .mapa-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
-
-    .overlay-layer { position: absolute; z-index: 10; }
-
-    .rua-spot {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      z-index: 12;
-      background: rgba(15,23,42,0.86);
-      border: 1.5px dashed #fbbf24;
-      color: #fde68a;
-      font-size: 10px;
-      font-weight: 800;
-      padding: 4px 8px;
-      border-radius: 9px;
-      cursor: pointer;
-      white-space: nowrap;
-      user-select: none;
-    }
-    .edit-mode .rua-spot { border-style: solid; background: #f59e0b; color: #0f172a; box-shadow: 0 0 0 3px rgba(251,191,36,0.35); }
-    .rua-spot.selected { outline: 2px solid #38bdf8; }
-
-    .pin {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .pin.dim { opacity: 0.28; }
-    .pin.hit { z-index: 25; }
-    .badge { position: relative; min-width: 38px; height: 38px; padding: 2px; border-radius: 12px; background: #0f172a; border: 2px solid #38bdf8; color: #fff; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.6); }
-    .pin.publico .badge { border-color: #22c55e; background: #052e16; }
-    .pin.casinha .badge { border-color: #f59e0b; background: #451a03; }
-    .badge img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
-    .pin.hit .badge { background: #22c55e; color: #052e16; border-color: #fff; }
-    .num { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 50%; background: #f59e0b; color: #0f172a; font-size: 10px; font-weight: 900; display: none; align-items: center; justify-content: center; }
-    .pin.hit .num { display: flex; }
-    .label { background: rgba(15,23,42,0.92); color: #fff; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
-
-    .rua-editor-bar {
-      display: none;
-      position: fixed;
-      left: 50%;
-      bottom: 84px;
-      transform: translateX(-50%);
-      width: calc(100% - 20px);
-      max-width: 540px;
-      z-index: 36;
-      background: rgba(15,23,42,0.97);
-      border: 1px solid #f59e0b;
-      border-radius: 14px;
-      padding: 8px 10px;
-      gap: 6px;
-      align-items: center;
-    }
-    .rua-editor-bar.show { display: flex; }
-    .rua-editor-bar input { flex: 1; background: #1e293b; border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 9px; padding: 6px 8px; font-size: 12px; }
-
-    .fab-col { position: absolute; left: 12px; bottom: 18px; z-index: 28; display: flex; flex-direction: column; gap: 6px; }
-    .fab { background: rgba(15,23,42,0.94); color: #fff; border: 1px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 8px 11px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: left; }
-    .fab.verde { border-color: rgba(34,197,94,0.6); color: #bbf7d0; }
-    .fab.azul { border-color: rgba(56,189,248,0.6); color: #bae6fd; }
-
-    .controls { position: absolute; right: 12px; bottom: 18px; z-index: 28; display: flex; gap: 6px; align-items: center; }
-    .zoom-btn { width: 34px; height: 34px; border-radius: 12px; background: rgba(15,23,42,0.92); color: #fff; border: 1px solid rgba(255,255,255,0.25); font-size: 17px; font-weight: 800; cursor: pointer; }
-    .reset { background: rgba(15,23,42,0.92); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 9px 11px; font-size: 11px; font-weight: 700; cursor: pointer; }
-
-    .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40; display: none; }
-    .sheet, .modal { position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 105%); width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto; background: #0f172a; border-top-left-radius: 22px; border-top-right-radius: 22px; z-index: 50; transition: transform 0.25s ease; }
-    .sheet.open, .modal.open { transform: translate(-50%, 0); }
-    .close { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 50%; border: none; background: rgba(15,23,42,0.9); color: #fff; font-size: 16px; cursor: pointer; z-index: 5; }
-
-    .galeria { display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px 0; }
-    .galeria img { flex: 0 0 86%; height: 175px; object-fit: cover; border-radius: 14px; background: #1e293b; }
-    .sheet-body, .modal-body { padding: 16px; display: grid; gap: 10px; }
-    .box { background: rgba(255,255,255,0.06); border-radius: 12px; padding: 12px; }
-    .btns { display: grid; gap: 8px; }
-    .btns-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .btn { text-align: center; text-decoration: none; border: none; padding: 11px; border-radius: 12px; font-size: 13px; font-weight: 800; cursor: pointer; }
-    .whats { background: #22c55e; color: #052e16; }
-    .maps { background: #2563eb; color: #fff; }
-    .waze { background: #06b6d4; color: #083344; }
-    .danger { background: #ef4444; color: #fff; }
-    .amber { background: #f59e0b; color: #0f172a; }
-
-    label { font-size: 12px; color: #cbd5e1; display: grid; gap: 4px; }
-    input, select, textarea { width: 100%; background: #1e293b; border: 1px solid rgba(255,255,255,0.16); color: #fff; border-radius: 10px; padding: 9px 10px; font-size: 13px; }
-    textarea { min-height: 70px; resize: vertical; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Itaquá na Palma da Mão — Cidade 3D</title>
+<meta name="theme-color" content="#0b1b2b">
+<link rel="manifest" href="manifest.json">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:#0b1b2b;color:#fff;min-height:100vh;overflow-x:hidden}
+  header{padding:16px 16px 6px;background:linear-gradient(180deg,#10283f,#0b1b2b)}
+  .logo{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .logo img{width:58px;height:58px;object-fit:cover;border-radius:16px;border:3px solid #ff8a3d}
+  .logo h1{font-size:clamp(21px,5.6vw,31px);line-height:1.05}
+  .logo h1 span{color:#ff8a3d}
+  .logo p{color:#bcd3e6;font-size:13px;font-weight:700;margin-top:4px}
+  .busca input{width:100%;border:2px solid #274b68;background:#081423;color:#fff;border-radius:999px;padding:14px 18px;font-size:16px;outline:none}
+  .busca input:focus{border-color:#ff8a3d}
+  .vitrine-titulo{padding:12px 16px 2px;font-weight:900;font-size:17px}
+  .vitrine-titulo small{display:block;color:#9fb8cc;font-weight:700;font-size:12px;margin-top:3px}
+  .vitrine{display:flex;gap:14px;overflow-x:auto;padding:14px 16px 18px;scrollbar-width:none;scroll-snap-type:x mandatory}
+  .vitrine::-webkit-scrollbar{display:none}
+  .loja{flex:0 0 176px;scroll-snap-align:start;background:#10283f;border:3px solid #274b68;border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 10px 22px rgba(0,0,0,.35)}
+  .loja.selecionada{border-color:#ffd21f;box-shadow:0 0 0 3px rgba(255,210,31,.35)}
+  .loja .foto{height:118px;position:relative;background:#17344f}
+  .loja .foto img{width:100%;height:100%;object-fit:cover;display:block}
+  .loja .selo{position:absolute;top:8px;left:8px;background:rgba(8,20,35,.9);border:2px solid #ff8a3d;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900}
+  .loja .info{padding:11px 12px 13px}
+  .loja h3{font-size:16px;line-height:1.15;min-height:37px}
+  .loja p{color:#bcd3e6;font-size:12px;font-weight:700;margin-top:3px}
+  .loja .rua{color:#ffb26b;font-size:12px;margin-top:5px}
+  .mapa-topo{display:flex;gap:8px;padding:2px 16px 10px}
+  .mapa-topo button{flex:1;padding:12px 6px;border-radius:999px;border:3px solid #274b68;background:#122a42;color:#fff;font-weight:900;font-size:14px;cursor:pointer}
+  .mapa-topo button.ativo{background:#ff8a3d;color:#201203;border-color:#ff8a3d}
+  .cidade-wrap{position:relative;margin:0 10px;border:3px solid #274b68;border-radius:24px;overflow:hidden;height:64vh;min-height:450px;background:linear-gradient(#8ec9e8,#dff3ff)}
+  #cidade{position:absolute;inset:0;touch-action:none}
+  .dica{position:absolute;left:12px;top:12px;z-index:5;background:rgba(8,20,35,.9);border:2px solid #ff8a3d;color:#ffe1ae;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;pointer-events:none}
+  .detalhe{margin:16px;background:#10283f;border:3px solid #274b68;border-radius:24px;overflow:hidden;display:none}
+  .detalhe.aberto{display:block}
+  .detalhe .capa{height:190px;position:relative;background:#17344f}
+  .detalhe .capa img{width:100%;height:100%;object-fit:cover;display:block}
+  .detalhe .titulo{position:absolute;left:0;right:0;bottom:0;padding:42px 18px 14px;background:linear-gradient(transparent,rgba(4,12,22,.94))}
+  .detalhe h2{font-size:26px;line-height:1.1}
+  .detalhe .cat{color:#ffb26b;font-weight:900;margin-top:4px}
+  .detalhe .corpo{padding:16px 18px 18px}
+  .detalhe .end{color:#bcd3e6;font-weight:800;font-size:14px}
+  .detalhe .desc{margin-top:10px;line-height:1.55;color:#e8f2fa}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+  .tag{background:#0b1b2b;border:2px solid #ff8a3d;color:#ffe1ae;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:800}
+  .botoes{display:flex;gap:10px;margin-top:17px;flex-wrap:wrap}
+  .botoes a{flex:1;text-align:center;text-decoration:none;font-weight:900;border-radius:999px;padding:14px 12px;border:3px solid #111}
+  .btn-mapa{background:#ffd21f;color:#201203}
+  .btn-zap{background:#25d366;color:#06351a}
+  footer{text-align:center;color:#8fa9bd;font-size:12px;font-weight:700;padding:14px 16px 30px;line-height:1.6}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
 </head>
 <body>
-  <div class="app">
-    <div class="hud">
-      <div class="search">
-        <span>🔎</span>
-        <input id="busca" type="search" placeholder="Buscar loja, casinha ou local..." autocomplete="off" />
-        <button id="limpar" class="btn-mini" style="display:none">✕</button>
-        <button id="btnEditar" class="btn-mini">Editar</button>
-        <button id="btnMapa" class="btn-mini">Mapa</button>
-        <input id="fileMapa" type="file" accept="image/*" hidden />
-      </div>
-      <div class="hud-row">
-        <div id="contador" class="pill">Centro de Itaquá</div>
-        <div id="tagEdit" class="tag-edit">Edição: arraste as ruas ou toque para renomear/apagar</div>
-      </div>
-      <div id="chips" class="chips"></div>
-    </div>
-
-    <div class="viewport">
-      <div id="canvas" class="canvas">
-        <div id="mapaStage" class="mapa-stage">
-          <svg class="mapa-svg" viewBox="0 0 560 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <rect width="560" height="920" fill="#132238" />
-            <path d="M0 780 Q150 720 260 810 T560 790 L560 920 L0 920 Z" fill="#0e4b6e" />
-          </svg>
-          <img id="mapaImg" class="mapa-img" src="mapa-itaqua-3d.jpg" alt="Mapa de Itaquaquecetuba" />
-          <div id="overlayLayer" class="overlay-layer">
-            <div id="ruasLayer"></div>
-            <div id="lojasLayer"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="fab-col">
-      <button id="abrirFormLoja" class="fab azul">+ Loja / Casinha</button>
-      <button id="abrirFormPublico" class="fab verde">+ Local Público</button>
-      <button id="novaRuaBtn" class="fab">+ Rua</button>
-      <button id="exportarJson" class="fab">Salvar JSON</button>
-    </div>
-
-    <div class="controls">
-      <button id="zoomOut" class="zoom-btn" aria-label="Diminuir zoom">−</button>
-      <button id="zoomIn" class="zoom-btn" aria-label="Aumentar zoom">+</button>
-      <button id="resetZoom" class="reset">Mapa inteiro</button>
+<header>
+  <div class="logo">
+    <img src="logo-192.png" alt="Itaquá na Palma da Mão">
+    <div>
+      <h1>Itaquá <span>na Palma da Mão</span></h1>
+      <p>Vitrine das lojas do centro de Itaquaquecetuba e região</p>
     </div>
   </div>
+  <div class="busca"><input id="busca" type="search" placeholder="🔎 Buscar loja, produto ou local..."></div>
+</header>
 
-  <!-- Barra rápida de edição da rua selecionada -->
-  <div id="ruaEditorBar" class="rua-editor-bar">
-    <input id="ruaEditInput" type="text" placeholder="Nome da rua..." />
-    <button id="ruaSalvarBtn" class="btn-mini on">OK</button>
-    <button id="ruaExcluirBtn" class="btn-mini" style="background:#ef4444;color:#fff">Apagar</button>
-    <button id="ruaFecharBtn" class="btn-mini">✕</button>
-  </div>
+<div class="vitrine-titulo">🏪 Lojinhas do centro
+  <small>Toque numa lojinha pra câmera voar até ela na cidade 3D 👇</small>
+</div>
+<div class="vitrine" id="vitrine"></div>
 
-  <div id="backdrop" class="backdrop"></div>
+<div class="mapa-topo">
+  <button id="btnGirar">🔄 Girar 360°</button>
+  <button id="btnCentro">📍 Centro</button>
+  <button id="btnCima">🦅 Vista de cima</button>
+</div>
+<div class="cidade-wrap" id="cidadeWrap">
+  <div class="dica">Arraste pra girar • pinçe pra dar zoom</div>
+  <div id="cidade"></div>
+</div>
 
-  <!-- Sheet de detalhes -->
-  <div id="sheet" class="sheet">
-    <button id="fecharSheet" class="close">✕</button>
-    <div id="sGaleria" class="galeria"></div>
-    <div class="sheet-body">
-      <h2 id="sNome"></h2>
-      <p id="sRua" style="font-size:12px;color:#cbd5e1"></p>
-      <p id="sDescricao" style="font-size:13px;color:#e2e8f0;display:none"></p>
-      <div id="sBoxProdutos" class="box"><ul id="sProdutos" style="list-style:none;display:grid;gap:6px;font-size:13px"></ul></div>
-      <div id="sAcoesLoja" class="btns">
-        <button id="sAmpliar" class="btn amber">🔍 Ampliar estabelecimento</button>
-        <a id="sWhats" class="btn whats" href="#" target="_blank" rel="noopener">Chamar no WhatsApp</a>
-        <div class="btns-2">
-          <a id="sMaps" class="btn maps" href="#" target="_blank" rel="noopener">Google Maps</a>
-          <a id="sWaze" class="btn waze" href="#" target="_blank" rel="noopener">Waze</a>
-        </div>
+<section class="detalhe" id="detalhe"></section>
+<footer>Cidadezinha 3D do centro de Itaquá e arredores.<br>Gire 360°, aproxime e toque nas lojinhas.</footer>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const LOJAS = [
+  {id:"praca",nome:"Praça Padre João Alvares",categoria:"Local público",rua:"Centro",icone:"⛪",foto:"loja-natura.jpg",cor:0xf5e6c8,x:2,z:-6,alt:7,desc:"A praça central de Itaquá, coração do comércio da cidade.",itens:["Praça","Igreja","Comércio ao redor"],whatsapp:""},
+  {id:"natura",nome:"Natura",categoria:"Beleza e cosméticos",rua:"R. Cap. José Leite",icone:"💄",foto:"loja-natura.jpg",cor:0xff8fab,x:14,z:-14,alt:9,desc:"Perfumes, maquiagem, cremes e kits para presente.",itens:["Perfumes","Maquiagem","Kits presente"],whatsapp:""},
+  {id:"magalu",nome:"Magalu",categoria:"Eletro e móveis",rua:"R. Dom Tomás Frei",icone:"📱",foto:"loja-celular.jpg",cor:0x38bdf8,x:24,z:-2,alt:11,desc:"Celulares, TV, geladeira, móveis e tudo pra casa.",itens:["Celulares","TV e som","Móveis"],whatsapp:""},
+  {id:"mercado",nome:"X Supermercados",categoria:"Mercado",rua:"R. Padre Anchieta",icone:"🛒",foto:"loja-mercado.jpg",cor:0x2ea6d8,x:-16,z:12,alt:8,desc:"Açougue, padaria, hortifruti e ofertas do dia.",itens:["Açougue","Padaria","Hortifruti"],whatsapp:""},
+  {id:"previna",nome:"Hospital Previna 24h",categoria:"Saúde",rua:"Centro",icone:"🏥",foto:"loja-medico.jpg",cor:0xffffff,x:16,z:8,alt:14,desc:"Hospital Previna Itaquaquecetuba, atendimento 24 horas.",itens:["24 horas","Urgência"],whatsapp:""},
+  {id:"saolucas",nome:"Centro Médico São Lucas",categoria:"Saúde",rua:"R. João Vagnotti",icone:"🏥",foto:"loja-medico.jpg",cor:0x7ee2a8,x:34,z:14,alt:12,desc:"Consultas e exames com hora marcada.",itens:["Consultas","Exames","Convênios"],whatsapp:""},
+  {id:"torra",nome:"Lojas Torra",categoria:"Moda",rua:"R. Cap. José Leite",icone:"👕",foto:"loja-roupas.jpg",cor:0xb388ff,x:14,z:-30,alt:10,desc:"Roupa pra família toda com preço de centro.",itens:["Masculino","Feminino","Infantil"],whatsapp:""},
+  {id:"caedu",nome:"Caedu Moda",categoria:"Moda",rua:"Av. Emancipação",icone:"👗",foto:"loja-roupas.jpg",cor:0xffb26b,x:-30,z:-26,alt:9,desc:"Moda feminina, masculina e infantil perto da estação.",itens:["Moda","Promoções"],whatsapp:""},
+  {id:"farmacia",nome:"Farmácia Central",categoria:"Farmácia",rua:"R. Cap. José Leite",icone:"💊",foto:"loja-farmacia.jpg",cor:0x2fbf71,x:14,z:2,alt:9,desc:"Medicamentos, perfumaria e aferição de pressão.",itens:["Medicamentos","Perfumaria"],whatsapp:""},
+  {id:"padaria",nome:"Padaria & Pizzaria Cândido",categoria:"Padaria e pizza",rua:"Centro",icone:"🥖",foto:"loja-padaria.jpg",cor:0xffd21f,x:26,z:-24,alt:8,desc:"Pão quentinho, pizza e café da manhã completo.",itens:["Pão quentinho","Pizza","Café"],whatsapp:""},
+  {id:"prefeitura",nome:"Prefeitura de Itaquaquecetuba",categoria:"Serviço público",rua:"Av. Vereador João Fernandes da Silva",icone:"🏛️",foto:"loja-natura.jpg",cor:0xf1fa8c,x:-42,z:-8,alt:13,desc:"Prefeitura Municipal de Itaquaquecetuba.",itens:["Atendimento","Serviços"],whatsapp:""},
+  {id:"estacao",nome:"Estação Itaquaquecetuba",categoria:"Trem Linha 12-Safira",rua:"Vila Virgínia",icone:"🚆",foto:"loja-celular.jpg",cor:0xd9d9d9,x:-52,z:6,alt:6,desc:"Estação da CPTM, Linha 12-Safira.",itens:["Trem","CPTM"],whatsapp:""},
+  {id:"takahashi",nome:"Supermercado Takahashi",categoria:"Mercado",rua:"Av. Uberaba",icone:"🛒",foto:"loja-mercado.jpg",cor:0x38bdf8,x:-58,z:-6,alt:8,desc:"Supermercado na Vila Virgínia, pertinho da estação.",itens:["Mercado","Ofertas"],whatsapp:""},
+  {id:"ung",nome:"UNG Itaquaquecetuba",categoria:"Faculdade",rua:"Av. Uberaba",icone:"🎓",foto:"loja-otica.jpg",cor:0xa8dadc,x:-58,z:-18,alt:12,desc:"Universidade Guarulhos, campus Itaquaquecetuba.",itens:["Cursos","Faculdade"],whatsapp:""},
+];
+
+const wrap=document.getElementById("cidade");
+const cena=new THREE.Scene();
+cena.background=new THREE.Color(0x9fd3ee);
+cena.fog=new THREE.Fog(0x9fd3ee,180,340);
+const camera=new THREE.PerspectiveCamera(50,1,.1,600);
+camera.position.set(58,52,78);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+wrap.appendChild(renderer.domElement);
+
+const controles=new OrbitControls(camera,renderer.domElement);
+controles.enableDamping=true; controles.dampingFactor=.06;
+controles.maxPolarAngle=Math.PI*.49; controles.minDistance=18; controles.maxDistance=190;
+controles.target.set(0,4,0); controles.autoRotateSpeed=1.6;
+
+cena.add(new THREE.HemisphereLight(0xffffff,0x7a9a5a,.95));
+const sol=new THREE.DirectionalLight(0xfff2d9,2.1);
+sol.position.set(70,110,40); sol.castShadow=true;
+sol.shadow.mapSize.set(2048,2048);
+sol.shadow.camera.left=-110; sol.shadow.camera.right=110;
+sol.shadow.camera.top=110; sol.shadow.camera.bottom=-110;
+cena.add(sol);
+
+function tamanho(){
+  const w=wrap.clientWidth,h=wrap.clientHeight;
+  renderer.setSize(w,h); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+addEventListener("resize",tamanho);
+
+function texturaJanelas(cor){
+  const c=document.createElement("canvas"); c.width=128; c.height=256;
+  const g=c.getContext("2d");
+  g.fillStyle="#"+cor.toString(16).padStart(6,"0"); g.fillRect(0,0,128,256);
+  for(let y=14;y<240;y+=34) for(let x=12;x<112;x+=30){
+    g.fillStyle=Math.random()>.25?"#dff3ff":"#ffe9a8";
+    g.fillRect(x,y,19,23); g.strokeStyle="rgba(0,0,0,.35)"; g.strokeRect(x,y,19,23);
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+function texturaTexto(texto,corFundo,corTexto,tam=44){
+  const c=document.createElement("canvas"); c.width=1024; c.height=160;
+  const g=c.getContext("2d");
+  g.fillStyle=corFundo; g.beginPath(); g.roundRect(6,6,1012,148,74); g.fill();
+  g.fillStyle=corTexto; g.font=`900 ${tam}px Arial`; g.textAlign="center"; g.textBaseline="middle";
+  g.fillText(texto,512,84,970);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+function texturaPin(icone){
+  const c=document.createElement("canvas"); c.width=c.height=256;
+  const g=c.getContext("2d");
+  g.fillStyle="#ff6a1a"; g.strokeStyle="#fff"; g.lineWidth=10;
+  g.beginPath(); g.arc(128,105,82,0,Math.PI*2); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(82,165); g.lineTo(128,248); g.lineTo(174,165); g.closePath(); g.fill();
+  g.fillStyle="#fff"; g.beginPath(); g.arc(128,105,58,0,Math.PI*2); g.fill();
+  g.font="72px Arial"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(icone,128,110);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
+const chao=new THREE.Mesh(new THREE.PlaneGeometry(240,190),
+  new THREE.MeshStandardMaterial({color:0x86b96a}));
+chao.rotation.x=-Math.PI/2; chao.receiveShadow=true; cena.add(chao);
+
+const rio=new THREE.Mesh(new THREE.PlaneGeometry(26,190),
+  new THREE.MeshStandardMaterial({color:0x2ea6d8,roughness:.25,metalness:.1}));
+rio.rotation.x=-Math.PI/2; rio.position.set(-86,.06,0); cena.add(rio);
+const nomeRio=new THREE.Mesh(new THREE.PlaneGeometry(30,4.7),
+  new THREE.MeshBasicMaterial({map:texturaTexto("RIO TIETÊ","rgba(0,0,0,0)","#075985",64),transparent:true}));
+nomeRio.rotation.x=-Math.PI/2; nomeRio.rotation.z=Math.PI/2; nomeRio.position.set(-86,.15,20); cena.add(nomeRio);
+
+const praca=new THREE.Mesh(new THREE.BoxGeometry(20,.5,26),
+  new THREE.MeshStandardMaterial({color:0x4e9a45}));
+praca.position.set(2,.25,-6); praca.receiveShadow=true; cena.add(praca);
+
+function rua(x,z,larg,comp,angulo,nome){
+  const g=new THREE.Group();
+  const asfalto=new THREE.Mesh(new THREE.PlaneGeometry(larg,comp),
+    new THREE.MeshStandardMaterial({color:0x4a4a52}));
+  asfalto.rotation.x=-Math.PI/2; asfalto.position.y=.08; asfalto.receiveShadow=true; g.add(asfalto);
+  for(let i=-comp/2+3;i<comp/2;i+=6){
+    const faixa=new THREE.Mesh(new THREE.PlaneGeometry(.45,3),
+      new THREE.MeshBasicMaterial({color:0xffd21f}));
+    faixa.rotation.x=-Math.PI/2; faixa.position.set(0,.12,i); g.add(faixa);
+  }
+  if(nome){
+    const placa=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(comp*.55,44),4.4),
+      new THREE.MeshBasicMaterial({map:texturaTexto(nome,"rgba(8,20,35,.92)","#ffe1ae",52),transparent:true}));
+    placa.rotation.x=-Math.PI/2; placa.rotation.z=Math.PI/2; placa.position.y=.16; g.add(placa);
+  }
+  g.position.set(x,0,z); g.rotation.y=angulo; cena.add(g); return g;
+}
+rua(9,0,9,150,0,"RUA CAPITÃO JOSÉ LEITE");
+rua(0,20,9,170,Math.PI/2,"RUA PADRE ANCHIETA");
+rua(24,-8,8,110,0,"R. JOÃO VAGNOTTI");
+rua(38,0,8,130,0,"R. DOM TOMÁS FREI");
+rua(-8,-22,8,120,Math.PI/2.6,"R. VICENTE LEPORACE");
+rua(-24,-34,9,120,Math.PI/2.25,"AV. EMANCIPAÇÃO");
+rua(-46,-2,9,110,Math.PI/2,"AV. PRES. TANCREDO NEVES");
+rua(-64,-12,8,90,0,"AV. UBERABA");
+rua(0,-44,8,170,Math.PI/2,"R. DUQUE DE CAXIAS");
+rua(52,8,8,110,0,"EST. VALTER DA SILVA COSTA");
+
+for(const dx of [-1.6,1.6]){
+  const trilho=new THREE.Mesh(new THREE.BoxGeometry(.35,.3,170),
+    new THREE.MeshStandardMaterial({color:0x8a8a8a,metalness:.7,roughness:.35}));
+  trilho.position.set(-52+dx,.25,0); cena.add(trilho);
+}
+const plataforma=new THREE.Mesh(new THREE.BoxGeometry(10,1.2,44),
+  new THREE.MeshStandardMaterial({color:0xcfd8dc}));
+plataforma.position.set(-46,.6,6); plataforma.castShadow=true; cena.add(plataforma);
+const cobertura=new THREE.Mesh(new THREE.BoxGeometry(12,.5,46),
+  new THREE.MeshStandardMaterial({color:0x90a4ae}));
+cobertura.position.set(-46,7,6); cobertura.castShadow=true; cena.add(cobertura);
+
+const CORES=[0xf4a261,0xe76f51,0xe9c46a,0xa8dadc,0xffb4a2,0xf1fa8c,0xffc8dd,0xd9c7a7,0xb7b7a4,0xf2e8cf];
+const TELHAS=[0xb5522d,0x9c4a2f,0x8d8d8d,0x6e7f7a];
+let semente=42; const aleatorio=()=>(semente=(semente*1103515245+12345)%2147483648)/2147483648;
+
+function predio(x,z,larg,prof,alt,cor,comTelha=true){
+  const g=new THREE.Group();
+  const corpo=new THREE.Mesh(new THREE.BoxGeometry(larg,alt,prof),
+    new THREE.MeshStandardMaterial({map:texturaJanelas(cor),roughness:.85}));
+  corpo.position.y=alt/2; corpo.castShadow=true; corpo.receiveShadow=true; g.add(corpo);
+  const telhado=new THREE.Mesh(new THREE.ConeGeometry(Math.max(larg,prof)*.78,2.6,4),
+    new THREE.MeshStandardMaterial({color:TELHAS[Math.floor(aleatorio()*TELHAS.length)],roughness:.9}));
+  telhado.rotation.y=Math.PI/4;
+  telhado.scale.set(larg/Math.max(larg,prof),1,prof/Math.max(larg,prof));
+  telhado.position.y=alt+1.3; telhado.castShadow=true;
+  if(comTelha) g.add(telhado);
+  g.position.set(x,0,z); cena.add(g); return g;
+}
+function livre(x,z){
+  if(Math.abs(x-9)<9||Math.abs(z-20)<9||Math.abs(x-24)<8||Math.abs(x-38)<8) return false;
+  if(Math.abs(z+44)<8||Math.abs(x+64)<8||Math.abs(x-52)<8) return false;
+  if(Math.abs(x+52)<9||x<-70) return false;
+  if(Math.abs(x-2)<14&&Math.abs(z+6)<17) return false;
+  return !LOJAS.some(l=>Math.abs(l.x-x)<10&&Math.abs(l.z-z)<10);
+}
+for(let x=-66;x<=66;x+=11) for(let z=-62;z<=62;z+=11){
+  if(!livre(x,z)||aleatorio()<.22) continue;
+  predio(x+(aleatorio()*4-2),z+(aleatorio()*4-2),
+    6+aleatorio()*4,6+aleatorio()*4,5+aleatorio()*13,
+    CORES[Math.floor(aleatorio()*CORES.length)]);
+}
+const troncoMat=new THREE.MeshStandardMaterial({color:0x6d4c2f});
+const folhaMat=new THREE.MeshStandardMaterial({color:0x2f7d32});
+function arvore(x,z){
+  const g=new THREE.Group();
+  const tronco=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,2.4,6),troncoMat);
+  tronco.position.y=1.2; g.add(tronco);
+  const copa=new THREE.Mesh(new THREE.SphereGeometry(2+aleatorio()*1.2,10,8),folhaMat);
+  copa.position.y=4.2; copa.castShadow=true; g.add(copa);
+  g.position.set(x,0,z); cena.add(g);
+}
+for(let i=0;i<26;i++) arvore(-6+aleatorio()*16,-17+aleatorio()*22);
+for(let i=0;i<40;i++){ const x=-70+aleatorio()*140,z=-66+aleatorio()*132; if(livre(x,z)) arvore(x,z); }
+
+const clicaveis=[], pinos={};
+LOJAS.forEach(l=>{
+  const g=predio(l.x,l.z,10,10,l.alt,l.cor,false);
+  const placa=new THREE.Mesh(new THREE.PlaneGeometry(13,2.05),
+    new THREE.MeshBasicMaterial({map:texturaTexto(l.nome,"#ff6a1a","#ffffff",46),transparent:true,side:THREE.DoubleSide}));
+  placa.position.set(l.x,l.alt+2.2,l.z); cena.add(placa); l.placa=placa;
+  const pin=new THREE.Sprite(new THREE.SpriteMaterial({map:texturaPin(l.icone),transparent:true}));
+  pin.scale.set(7,7,1); pin.position.set(l.x,l.alt+8,l.z); pin.userData.loja=l;
+  cena.add(pin); pinos[l.id]=pin; clicaveis.push(pin);
+  g.children.forEach(m=>{m.userData.loja=l; clicaveis.push(m);});
+  l.grupo=g;
+});
+
+const carros=[];
+const CORES_CARRO=[0xef4444,0xffffff,0x38bdf8,0xffd21f,0x222222,0x2fbf71];
+for(let i=0;i<14;i++){
+  const carro=new THREE.Group();
+  const corpo=new THREE.Mesh(new THREE.BoxGeometry(2.2,1,4.4),
+    new THREE.MeshStandardMaterial({color:CORES_CARRO[i%CORES_CARRO.length],roughness:.4,metalness:.3}));
+  corpo.position.y=.8; corpo.castShadow=true; carro.add(corpo);
+  const cabine=new THREE.Mesh(new THREE.BoxGeometry(1.9,.9,2.2),
+    new THREE.MeshStandardMaterial({color:0x223344,roughness:.2,metalness:.4}));
+  cabine.position.y=1.6; carro.add(cabine);
+  const naVertical=i%2===0;
+  carro.userData={naVertical,vel:(7+aleatorio()*7)*(i%4<2?1:-1),pos:-70+aleatorio()*140};
+  cena.add(carro); carros.push(carro);
+}
+
+let selecionada=null;
+const vitrine=document.getElementById("vitrine"), detalhe=document.getElementById("detalhe");
+function montarVitrine(filtro=""){
+  vitrine.innerHTML="";
+  LOJAS.filter(l=>(l.nome+" "+l.categoria+" "+l.rua+" "+l.itens.join(" ")).toLowerCase().includes(filtro.toLowerCase()))
+  .forEach(l=>{
+    const card=document.createElement("article");
+    card.className="loja"+(selecionada===l.id?" selecionada":"");
+    card.innerHTML=`<div class="foto"><img src="${l.foto}" alt="${l.nome}"><span class="selo">${l.icone} ${l.categoria}</span></div>
+      <div class="info"><h3>${l.nome}</h3><p>${l.categoria}</p><p class="rua">📍 ${l.rua}</p></div>`;
+    card.addEventListener("click",()=>selecionar(l,true));
+    vitrine.appendChild(card);
+  });
+  if(!vitrine.children.length) vitrine.innerHTML='<p style="padding:10px;font-weight:800;color:#bcd3e6">Nenhuma loja encontrada 😕</p>';
+}
+document.getElementById("busca").addEventListener("input",e=>montarVitrine(e.target.value));
+
+let destinoCamera=null, destinoAlvo=null;
+function voarPara(pos,alvo){ destinoCamera=pos.clone(); destinoAlvo=alvo.clone(); }
+
+function selecionar(loja,rolar){
+  selecionada=loja.id;
+  montarVitrine(document.getElementById("busca").value);
+  Object.values(pinos).forEach(p=>p.scale.set(7,7,1));
+  pinos[loja.id].scale.set(10.5,10.5,1);
+  const busca=encodeURIComponent(loja.nome+", Itaquaquecetuba - SP");
+  detalhe.innerHTML=`
+    <div class="capa"><img src="${loja.foto}" alt="${loja.nome}">
+      <div class="titulo"><h2>${loja.icone} ${loja.nome}</h2><div class="cat">${loja.categoria}</div></div></div>
+    <div class="corpo">
+      <div class="end">📍 ${loja.rua} • Itaquaquecetuba - SP</div>
+      <p class="desc">${loja.desc}</p>
+      <div class="tags">${loja.itens.map(i=>`<span class="tag">${i}</span>`).join("")}</div>
+      <div class="botoes">
+        <a class="btn-mapa" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${busca}">🧭 Como chegar</a>
+        ${loja.whatsapp?`<a class="btn-zap" target="_blank" rel="noopener" href="https://wa.me/${loja.whatsapp}">💬 WhatsApp</a>`:""}
       </div>
-      <div class="btns-2">
-        <button id="sAddFotos" class="btn amber" style="display:none">+ Adicionar fotos</button>
-        <button id="sExcluir" class="btn danger">Excluir item</button>
-      </div>
-      <input id="inputFotosExtra" type="file" accept="image/*" multiple hidden />
-    </div>
-  </div>
+    </div>`;
+  detalhe.classList.add("aberto");
+  voarPara(new THREE.Vector3(loja.x+26,24,loja.z+30),new THREE.Vector3(loja.x,5,loja.z));
+  if(rolar) document.getElementById("cidadeWrap").scrollIntoView({behavior:"smooth",block:"center"});
+}
 
-  <!-- Modal de cadastro -->
-  <div id="modal" class="modal">
-    <button id="fecharModal" class="close">✕</button>
-    <form id="formCadastro" class="modal-body">
-      <h2 id="mTitulo">Cadastrar</h2>
-      <input type="hidden" id="mTipo" value="loja" />
+const raio=new THREE.Raycaster(), toque=new THREE.Vector2();
+let inicioToque=null;
+renderer.domElement.addEventListener("pointerdown",e=>inicioToque=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener("pointerup",e=>{
+  if(!inicioToque) return;
+  const mexeu=Math.hypot(e.clientX-inicioToque[0],e.clientY-inicioToque[1]);
+  inicioToque=null;
+  if(mexeu>8) return;
+  const r=renderer.domElement.getBoundingClientRect();
+  toque.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  raio.setFromCamera(toque,camera);
+  const acerto=raio.intersectObjects(clicaveis)[0];
+  if(acerto?.object.userData.loja) selecionar(acerto.object.userData.loja,false);
+});
 
-      <label>Nome
-        <input id="mNome" required placeholder="Ex.: Casinha do Café ou Parque Ecológico" />
-      </label>
+const btnGirar=document.getElementById("btnGirar");
+btnGirar.addEventListener("click",()=>{
+  controles.autoRotate=!controles.autoRotate;
+  btnGirar.classList.toggle("ativo",controles.autoRotate);
+  btnGirar.textContent=controles.autoRotate?"⏸️ Parar giro":"🔄 Girar 360°";
+});
+document.getElementById("btnCentro").addEventListener("click",()=>
+  voarPara(new THREE.Vector3(58,52,78),new THREE.Vector3(0,4,0)));
+document.getElementById("btnCima").addEventListener("click",()=>
+  voarPara(new THREE.Vector3(0,150,1),new THREE.Vector3(0,0,0)));
 
-      <label>Tipo de pin
-        <select id="mEstiloPin">
-          <option value="loja">Loja / Marca</option>
-          <option value="casinha">Casinha / Comércio local</option>
-        </select>
-      </label>
-
-      <label>Rua / Referência
-        <select id="mRuaSelect"></select>
-      </label>
-
-      <div class="btns-2">
-        <label>Posição Topo (%)
-          <input id="mTop" type="number" min="2" max="98" step="0.5" value="50" />
-        </label>
-        <label>Posição Esquerda (%)
-          <input id="mLeft" type="number" min="2" max="98" step="0.5" value="50" />
-        </label>
-      </div>
-
-      <div id="camposLoja">
-        <label>WhatsApp (com DDD)
-          <input id="mWhats" placeholder="5511999999999" />
-        </label>
-        <label>Produtos / Serviços (separados por vírgula)
-          <input id="mProdutos" placeholder="Café, Pão quente, Bolos" />
-        </label>
-        <label>Logo da loja (opcional)
-          <input id="mLogo" type="file" accept="image/*" />
-        </label>
-      </div>
-
-      <div id="camposPublico" style="display:none">
-        <label>Descrição do local público
-          <textarea id="mDescricao" placeholder="Ex.: Área verde, caminhada, espaço para famílias..."></textarea>
-        </label>
-      </div>
-
-      <label id="labelFotos">Fotos (1 ou várias)
-        <input id="mFotos" type="file" accept="image/*" multiple />
-      </label>
-
-      <button type="submit" class="btn whats">Salvar no mapa</button>
-    </form>
-  </div>
-
-  <script>
-    const STORAGE_KEY = "itaqua_palma_mao_v2";
-
-    const dadosPadrao = {
-      ruas: [
-        { id: "cap-jose-leite", nome: "R. Cap. José Leite", top: 44, left: 45, scale: 2.2 },
-        { id: "dom-tomas-frei", nome: "R. Dom Tomás Frei", top: 62, left: 66, scale: 2.2 },
-        { id: "padre-anchieta", nome: "R. Padre Anchieta", top: 68, left: 53, scale: 2.2 },
-        { id: "vicente-leporace", nome: "R. Vicente Leporace", top: 34, left: 36, scale: 2.2 }
-      ],
-      itens: [
-        { id: "natura", tipo: "loja", estilo: "loja", nome: "Natura", sigla: "N", logo: "logo-192.png", ruaId: "vicente-leporace", rua: "R. Vicente Leporace", top: 42, left: 49, whatsapp: "5511999999999", fotos: ["https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80"], produtos: ["Perfumes", "Sabonetes", "Kits presente"] },
-        { id: "magalu", tipo: "loja", estilo: "loja", nome: "Magalu", sigla: "M", logo: "logo-192.png", ruaId: "dom-tomas-frei", rua: "Pç. Pe. João Alvares", top: 52, left: 57, whatsapp: "5511999999999", fotos: ["https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=80"], produtos: ["Celulares", "Capinhas", "Eletro"] },
-        { id: "x-super", tipo: "loja", estilo: "casinha", nome: "X Supermercados", sigla: "🏠", logo: "logo-192.png", ruaId: "padre-anchieta", rua: "Centro", top: 64, left: 38, whatsapp: "5511999999999", fotos: ["https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80"], produtos: ["Mercado", "Café", "Bebidas"] },
-        { id: "sao-lucas", tipo: "loja", estilo: "casinha", nome: "Centro Médico São Lucas", sigla: "🏥", logo: "logo-512.png", ruaId: "dom-tomas-frei", rua: "R. Dom Tomás Frei", top: 72, left: 56, whatsapp: "5511999999999", fotos: ["https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=80"], produtos: ["Consultas", "Exames"] },
-        { id: "parque-ecologico", tipo: "publico", estilo: "publico", nome: "Parque Ecológico", sigla: "🌳", ruaId: "padre-anchieta", rua: "Av. Pres. Tancredo Neves", top: 82, left: 26, descricao: "Espaço público para caminhada, lazer e convivência em Itaquá.", fotos: ["https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=80"] }
-      ]
-    };
-
-    function carregarEstado() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(dadosPadrao);
-        const parsed = JSON.parse(raw);
-        return {
-          ruas: Array.isArray(parsed.ruas) && parsed.ruas.length ? parsed.ruas : structuredClone(dadosPadrao.ruas),
-          itens: Array.isArray(parsed.itens) ? parsed.itens : structuredClone(dadosPadrao.itens)
-        };
-      } catch {
-        return structuredClone(dadosPadrao);
-      }
+const relogio=new THREE.Clock();
+function animar(){
+  requestAnimationFrame(animar);
+  const t=relogio.getElapsedTime();
+  LOJAS.forEach((l,i)=>{
+    pinos[l.id].position.y=l.alt+8+Math.sin(t*2.4+i)*.8;
+    l.placa.lookAt(camera.position.x,l.alt+2.2,camera.position.z);
+  });
+  carros.forEach(c=>{
+    c.userData.pos+=c.userData.vel*.016;
+    if(c.userData.pos>78)c.userData.pos=-78;
+    if(c.userData.pos<-78)c.userData.pos=78;
+    if(c.userData.naVertical){
+      c.position.set(9+(c.userData.vel>0?2.2:-2.2),0,c.userData.pos);
+      c.rotation.y=c.userData.vel>0?0:Math.PI;
+    }else{
+      c.position.set(c.userData.pos,0,20+(c.userData.vel>0?-2.2:2.2));
+      c.rotation.y=c.userData.vel>0?Math.PI/2:-Math.PI/2;
     }
-
-    let estado = carregarEstado();
-    function salvarEstado() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(estado)); } catch {}
-    }
-
-    const appEl = document.querySelector(".app");
-    const viewport = document.querySelector(".viewport");
-    const canvas = document.getElementById("canvas");
-    const mapaStage = document.getElementById("mapaStage");
-    const overlayLayer = document.getElementById("overlayLayer");
-    const mapaImg = document.getElementById("mapaImg");
-    const fileMapa = document.getElementById("fileMapa");
-    const ruasLayer = document.getElementById("ruasLayer");
-    const lojasLayer = document.getElementById("lojasLayer");
-    const chips = document.getElementById("chips");
-    const busca = document.getElementById("busca");
-    const limpar = document.getElementById("limpar");
-    const contador = document.getElementById("contador");
-    const btnEditar = document.getElementById("btnEditar");
-    const tagEdit = document.getElementById("tagEdit");
-
-    const ruaEditorBar = document.getElementById("ruaEditorBar");
-    const ruaEditInput = document.getElementById("ruaEditInput");
-    let ruaSelecionadaId = null;
-
-    function sincronizarOverlay() {
-      const stageW = mapaStage.clientWidth || viewport.clientWidth;
-      const stageH = mapaStage.clientHeight || viewport.clientHeight;
-      if (!mapaImg.naturalWidth || !mapaImg.naturalHeight) {
-        overlayLayer.style.left = "0px";
-        overlayLayer.style.top = "0px";
-        overlayLayer.style.width = `${stageW}px`;
-        overlayLayer.style.height = `${stageH}px`;
-        return;
-      }
-      const imgRatio = mapaImg.naturalWidth / mapaImg.naturalHeight;
-      const stageRatio = stageW / stageH;
-      let renderW, renderH;
-      if (imgRatio > stageRatio) {
-        renderW = stageW;
-        renderH = stageW / imgRatio;
-      } else {
-        renderH = stageH;
-        renderW = stageH * imgRatio;
-      }
-      overlayLayer.style.left = `${(stageW - renderW) / 2}px`;
-      overlayLayer.style.top = `${(stageH - renderH) / 2}px`;
-      overlayLayer.style.width = `${renderW}px`;
-      overlayLayer.style.height = `${renderH}px`;
-    }
-
-    mapaImg.addEventListener("load", () => {
-      mapaImg.style.display = "block";
-      sincronizarOverlay();
-    });
-    mapaImg.addEventListener("error", () => {
-      mapaImg.style.display = "none";
-      sincronizarOverlay();
-    });
-    if (mapaImg.complete && mapaImg.naturalWidth > 0) {
-      mapaImg.style.display = "block";
-      sincronizarOverlay();
-    }
-    window.addEventListener("resize", sincronizarOverlay);
-
-    document.getElementById("btnMapa").onclick = () => fileMapa.click();
-    fileMapa.onchange = (e) => {
-      const f = e.target.files?.[0];
-      if (f) {
-        mapaImg.style.display = "block";
-        mapaImg.src = URL.createObjectURL(f);
-      }
-    };
-
-    let modoEdicao = false;
-    let ruaAtiva = null;
-    let scale = 1, tx = 0, ty = 0;
-    let itemAberto = null;
-
-    btnEditar.onclick = () => {
-      modoEdicao = !modoEdicao;
-      btnEditar.classList.toggle("on", modoEdicao);
-      appEl.classList.toggle("edit-mode", modoEdicao);
-      tagEdit.classList.toggle("show", modoEdicao);
-      if (!modoEdicao) {
-        ruaSelecionadaId = null;
-        ruaEditorBar.classList.remove("show");
-      }
-      renderRuas();
-    };
-
-    function limitarPan() {
-      const maxX = Math.max(120, ((scale - 1) * viewport.clientWidth) * 0.75);
-      const maxY = Math.max(120, ((scale - 1) * viewport.clientHeight) * 0.75);
-      tx = Math.min(maxX, Math.max(-maxX, tx));
-      ty = Math.min(maxY, Math.max(-maxY, ty));
-    }
-
-    function aplicarTransform(anim = false) {
-      limitarPan();
-      canvas.classList.toggle("anim", anim);
-      canvas.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
-    }
-
-    function focarPonto(topPct, leftPct, alvoScale = 2.4) {
-      scale = alvoScale;
-      const dx = (50 - leftPct) / 100;
-      const dy = (50 - topPct) / 100;
-      tx = dx * viewport.clientWidth * scale * 0.55;
-      ty = dy * viewport.clientHeight * scale * 0.55;
-      aplicarTransform(true);
-    }
-
-    function focarRua(rua) {
-      ruaAtiva = rua.id;
-      focarPonto(rua.top, rua.left, rua.scale || 2.2);
-      renderChips();
-      filtrar();
-    }
-
-    let draggingRua = null;
-    let ruaDragMoved = false;
-
-    function renderRuas() {
-      ruasLayer.innerHTML = "";
-      estado.ruas.forEach(rua => {
-        const spot = document.createElement("button");
-        spot.type = "button";
-        spot.className = "rua-spot" + (ruaSelecionadaId === rua.id ? " selected" : "");
-        spot.textContent = rua.nome;
-        spot.style.top = `${rua.top}%`;
-        spot.style.left = `${rua.left}%`;
-
-        spot.onpointerdown = (e) => {
-          if (!modoEdicao) return;
-          e.stopPropagation();
-          draggingRua = rua;
-          ruaDragMoved = false;
-          spot.setPointerCapture(e.pointerId);
-        };
-
-        spot.onpointermove = (e) => {
-          if (!modoEdicao || draggingRua !== rua) return;
-          ruaDragMoved = true;
-          const r = overlayLayer.getBoundingClientRect();
-          if (!r.width || !r.height) return;
-          rua.left = Math.min(96, Math.max(4, +(((e.clientX - r.left) / r.width) * 100).toFixed(1)));
-          rua.top = Math.min(96, Math.max(4, +(((e.clientY - r.top) / r.height) * 100).toFixed(1)));
-          spot.style.left = `${rua.left}%`;
-          spot.style.top = `${rua.top}%`;
-        };
-
-        spot.onpointerup = () => {
-          if (!modoEdicao || draggingRua !== rua) return;
-          draggingRua = null;
-          salvarEstado();
-          ruaSelecionadaId = rua.id;
-          ruaEditInput.value = rua.nome;
-          ruaEditorBar.classList.add("show");
-          renderRuas();
-        };
-
-        spot.onclick = (e) => {
-          e.stopPropagation();
-          if (modoEdicao) {
-            if (!ruaDragMoved) {
-              ruaSelecionadaId = rua.id;
-              ruaEditInput.value = rua.nome;
-              ruaEditorBar.classList.add("show");
-              renderRuas();
-            }
-          } else {
-            focarRua(rua);
-          }
-        };
-
-        ruasLayer.appendChild(spot);
-      });
-    }
-
-    document.getElementById("ruaSalvarBtn").onclick = () => {
-      const rua = estado.ruas.find(r => r.id === ruaSelecionadaId);
-      if (!rua) return;
-      const val = ruaEditInput.value.trim();
-      if (val) rua.nome = val;
-      salvarEstado();
-      renderChips();
-      renderRuas();
-      filtrar();
-    };
-
-    document.getElementById("ruaExcluirBtn").onclick = () => {
-      if (!ruaSelecionadaId) return;
-      estado.ruas = estado.ruas.filter(r => r.id !== ruaSelecionadaId);
-      if (ruaAtiva === ruaSelecionadaId) ruaAtiva = null;
-      ruaSelecionadaId = null;
-      ruaEditorBar.classList.remove("show");
-      salvarEstado();
-      renderChips();
-      renderRuas();
-      filtrar();
-    };
-
-    document.getElementById("ruaFecharBtn").onclick = () => {
-      ruaSelecionadaId = null;
-      ruaEditorBar.classList.remove("show");
-      renderRuas();
-    };
-
-    document.getElementById("novaRuaBtn").onclick = () => {
-      const nome = prompt("Nome da nova rua:");
-      if (!nome || !nome.trim()) return;
-      const nova = {
-        id: `rua-${Date.now()}`,
-        nome: nome.trim(),
-        top: 50,
-        left: 50,
-        scale: 2.2
-      };
-      estado.ruas.push(nova);
-      salvarEstado();
-      renderChips();
-      renderRuas();
-      ruaSelecionadaId = nova.id;
-      ruaEditInput.value = nova.nome;
-      ruaEditorBar.classList.add("show");
-    };
-
-    function renderChips() {
-      chips.innerHTML = "";
-      estado.ruas.forEach(rua => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "chip" + (ruaAtiva === rua.id ? " active" : "");
-        chip.textContent = rua.nome;
-        chip.onclick = () => focarRua(rua);
-        chips.appendChild(chip);
-      });
-    }
-
-    const pins = new Map();
-    function renderItens() {
-      lojasLayer.innerHTML = "";
-      pins.clear();
-      estado.itens.forEach(item => {
-        const pin = document.createElement("div");
-        const classeExtra = item.tipo === "publico" ? " publico" : (item.estilo === "casinha" ? " casinha" : "");
-        pin.className = "pin" + classeExtra;
-        pin.style.top = `${item.top}%`;
-        pin.style.left = `${item.left}%`;
-        const imgSrc = item.logo || (item.fotos && item.fotos[0]) || "logo-192.png";
-        pin.innerHTML = `
-          <div class="badge">
-            <img src="${imgSrc}" alt="${item.nome}" onerror="this.remove(); this.parentElement.insertAdjacentText('afterbegin','${item.sigla || "•"}');" />
-            <span class="num"></span>
-          </div>
-          <div class="label">${item.nome}</div>
-        `;
-        pin.ondblclick = (e) => {
-          e.stopPropagation();
-          focarPonto(item.top, item.left, 3.2);
-        };
-        pin.onclick = (e) => {
-          e.stopPropagation();
-          if (dragMoved) return;
-          abrirItem(item);
-        };
-        lojasLayer.appendChild(pin);
-        pins.set(item.id, pin);
-      });
-      filtrar();
-    }
-
-    function filtrar() {
-      const q = busca.value.trim().toLowerCase();
-      limpar.style.display = q ? "inline-block" : "none";
-      const matches = estado.itens.filter(l =>
-        (!ruaAtiva || l.ruaId === ruaAtiva) &&
-        (!q || `${l.nome} ${l.rua || ""} ${(l.produtos || []).join(" ")} ${l.descricao || ""}`.toLowerCase().includes(q))
-      );
-      let n = 1;
-      estado.itens.forEach(l => {
-        const pin = pins.get(l.id);
-        if (!pin) return;
-        const ok = matches.some(m => m.id === l.id);
-        const num = pin.querySelector(".num");
-        if (q || ruaAtiva) {
-          pin.classList.toggle("hit", ok);
-          pin.classList.toggle("dim", !ok);
-          num.textContent = ok ? String(n++) : "";
-        } else {
-          pin.classList.remove("hit", "dim");
-          num.textContent = "";
-        }
-      });
-      contador.textContent = q ? `Achou: ${matches.length}` : `Centro de Itaquá • ${matches.length}`;
-    }
-
-    // Zoom + Pan
-    let dragging = false, dragMoved = false, startX = 0, startY = 0;
-    const pointers = new Map();
-    let pinchStartDist = 0, pinchStartScale = 1;
-
-    function distPointers() {
-      const pts = [...pointers.values()];
-      if (pts.length < 2) return 0;
-      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    }
-
-    viewport.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".pin, .rua-spot, .controls, .fab-col")) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 2) {
-        dragging = false;
-        pinchStartDist = distPointers();
-        pinchStartScale = scale;
-        return;
-      }
-      dragging = true;
-      dragMoved = false;
-      startX = e.clientX - tx;
-      startY = e.clientY - ty;
-    });
-
-    viewport.addEventListener("pointermove", (e) => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 2 && pinchStartDist > 0) {
-        scale = Math.min(5, Math.max(1, pinchStartScale * (distPointers() / pinchStartDist)));
-        aplicarTransform(false);
-        return;
-      }
-      if (!dragging) return;
-      const nx = e.clientX - startX;
-      const ny = e.clientY - startY;
-      if (Math.hypot(nx - tx, ny - ty) > 6) dragMoved = true;
-      tx = nx;
-      ty = ny;
-      aplicarTransform(false);
-    });
-
-    function soltarPointer(e) {
-      pointers.delete(e.pointerId);
-      if (pointers.size < 2) pinchStartDist = 0;
-      if (pointers.size === 0) dragging = false;
-    }
-    viewport.addEventListener("pointerup", soltarPointer);
-    viewport.addEventListener("pointercancel", soltarPointer);
-
-    viewport.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      scale = Math.min(5, Math.max(1, +(scale + (e.deltaY < 0 ? 0.35 : -0.35)).toFixed(2)));
-      aplicarTransform(true);
-    }, { passive: false });
-
-    document.getElementById("zoomIn").onclick = () => { scale = Math.min(5, +(scale + 0.5).toFixed(2)); aplicarTransform(true); };
-    document.getElementById("zoomOut").onclick = () => { scale = Math.max(1, +(scale - 0.5).toFixed(2)); aplicarTransform(true); };
-    document.getElementById("resetZoom").onclick = () => {
-      ruaAtiva = null; scale = 1; tx = 0; ty = 0;
-      aplicarTransform(true);
-      renderChips();
-      filtrar();
-    };
-
-    const backdrop = document.getElementById("backdrop");
-    const sheet = document.getElementById("sheet");
-    const modal = document.getElementById("modal");
-
-    function abrirItem(item) {
-      itemAberto = item;
-      const gal = document.getElementById("sGaleria");
-      const fotos = item.fotos && item.fotos.length ? item.fotos : [item.logo || "logo-192.png"];
-      gal.innerHTML = fotos.map(src => `<img src="${src}" alt="${item.nome}" />`).join("");
-
-      document.getElementById("sNome").textContent = item.nome;
-      document.getElementById("sRua").textContent = `📍 ${item.rua || "Centro de Itaquá"}`;
-
-      const descEl = document.getElementById("sDescricao");
-      const boxProd = document.getElementById("sBoxProdutos");
-      const acoesLoja = document.getElementById("sAcoesLoja");
-      const btnAddFotos = document.getElementById("sAddFotos");
-
-      if (item.tipo === "publico") {
-        descEl.style.display = "block";
-        descEl.textContent = item.descricao || "Local público de Itaquaquecetuba.";
-        boxProd.style.display = "none";
-        acoesLoja.style.display = "none";
-        btnAddFotos.style.display = "block";
-      } else {
-        descEl.style.display = "none";
-        boxProd.style.display = "block";
-        acoesLoja.style.display = "grid";
-        btnAddFotos.style.display = "none";
-        document.getElementById("sProdutos").innerHTML = (item.produtos || []).map(p => `<li>• ${p}</li>`).join("");
-        const q = encodeURIComponent(`${item.nome} Itaquaquecetuba`);
-        const fone = (item.whatsapp || "5511999999999").replace(/\D/g, "");
-        document.getElementById("sWhats").href = `https://wa.me/${fone}?text=${encodeURIComponent("Olá! Vi " + item.nome + " no Itaquá na Palma da Mão.")}`;
-        document.getElementById("sMaps").href = `https://www.google.com/maps/search/?api=1&query=${q}`;
-        document.getElementById("sWaze").href = `https://waze.com/ul?q=${q}`;
-      }
-
-      backdrop.style.display = "block";
-      sheet.classList.add("open");
-    }
-
-    document.getElementById("sAmpliar").onclick = () => {
-      if (!itemAberto) return;
-      const alvo = itemAberto;
-      fecharTudo();
-      focarPonto(alvo.top, alvo.left, 3.2);
-    };
-
-    const inputFotosExtra = document.getElementById("inputFotosExtra");
-    document.getElementById("sAddFotos").onclick = () => inputFotosExtra.click();
-    inputFotosExtra.onchange = async (e) => {
-      if (!itemAberto) return;
-      const novas = await lerArquivosComoDataURL(e.target.files);
-      itemAberto.fotos = [...(itemAberto.fotos || []), ...novas];
-      salvarEstado();
-      abrirItem(itemAberto);
-    };
-
-    document.getElementById("sExcluir").onclick = () => {
-      if (!itemAberto) return;
-      estado.itens = estado.itens.filter(i => i.id !== itemAberto.id);
-      salvarEstado();
-      fecharTudo();
-      renderItens();
-    };
-
-    function abrirModal(tipo) {
-      document.getElementById("mTipo").value = tipo;
-      document.getElementById("mTitulo").textContent = tipo === "publico" ? "Adicionar Local Público" : "Adicionar Loja / Casinha";
-      document.getElementById("camposLoja").style.display = tipo === "loja" ? "grid" : "none";
-      document.getElementById("camposPublico").style.display = tipo === "publico" ? "grid" : "none";
-      const sel = document.getElementById("mRuaSelect");
-      sel.innerHTML = estado.ruas.map(r => `<option value="${r.id}">${r.nome}</option>`).join("");
-      backdrop.style.display = "block";
-      modal.classList.add("open");
-    }
-
-    document.getElementById("abrirFormLoja").onclick = () => abrirModal("loja");
-    document.getElementById("abrirFormPublico").onclick = () => abrirModal("publico");
-
-    function lerArquivosComoDataURL(files) {
-      const arr = [...(files || [])];
-      return Promise.all(arr.map(file => new Promise((res) => {
-        const reader = new FileReader();
-        reader.onload = () => res(reader.result);
-        reader.readAsDataURL(file);
-      })));
-    }
-
-    document.getElementById("formCadastro").onsubmit = async (e) => {
-      e.preventDefault();
-      const tipo = document.getElementById("mTipo").value;
-      const nome = document.getElementById("mNome").value.trim();
-      if (!nome) return;
-
-      const estilo = tipo === "publico" ? "publico" : document.getElementById("mEstiloPin").value;
-      const ruaId = document.getElementById("mRuaSelect").value;
-      const ruaObj = estado.ruas.find(r => r.id === ruaId);
-      const top = parseFloat(document.getElementById("mTop").value) || 50;
-      const left = parseFloat(document.getElementById("mLeft").value) || 50;
-      const fotos = await lerArquivosComoDataURL(document.getElementById("mFotos").files);
-
-      const novo = {
-        id: `${tipo}-${Date.now()}`,
-        tipo,
-        estilo,
-        nome,
-        sigla: tipo === "publico" ? "🌳" : (estilo === "casinha" ? "🏠" : nome.slice(0, 1).toUpperCase()),
-        ruaId,
-        rua: ruaObj ? ruaObj.nome : "Centro de Itaquá",
-        top,
-        left,
-        fotos
-      };
-
-      if (tipo === "loja") {
-        const logoArr = await lerArquivosComoDataURL(document.getElementById("mLogo").files);
-        novo.logo = logoArr[0] || "logo-192.png";
-        novo.whatsapp = document.getElementById("mWhats").value.trim() || "5511999999999";
-        novo.produtos = document.getElementById("mProdutos").value.split(",").map(s => s.trim()).filter(Boolean);
-      } else {
-        novo.descricao = document.getElementById("mDescricao").value.trim();
-      }
-
-      estado.itens.push(novo);
-      salvarEstado();
-      e.target.reset();
-      fecharTudo();
-      renderItens();
-    };
-
-    document.getElementById("exportarJson").onclick = () => {
-      const blob = new Blob([JSON.stringify(estado, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "itaqua-dados.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    };
-
-    function fecharTudo() {
-      sheet.classList.remove("open");
-      modal.classList.remove("open");
-      backdrop.style.display = "none";
-    }
-    document.getElementById("fecharSheet").onclick = fecharTudo;
-    document.getElementById("fecharModal").onclick = fecharTudo;
-    backdrop.onclick = fecharTudo;
-
-    busca.oninput = filtrar;
-    limpar.onclick = () => { busca.value = ""; filtrar(); };
-
-    renderChips();
-    renderRuas();
-    renderItens();
-    sincronizarOverlay();
-  </script>
+  });
+  if(destinoCamera){
+    camera.position.lerp(destinoCamera,.055);
+    controles.target.lerp(destinoAlvo,.07);
+    if(camera.position.distanceTo(destinoCamera)<.6) destinoCamera=null;
+  }
+  controles.update();
+  renderer.render(cena,camera);
+}
+tamanho(); montarVitrine(); animar();
+</script>
 </body>
 </html>
