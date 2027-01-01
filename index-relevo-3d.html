@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Itaquá na Palma da Mão — Alto Relevo 3D</title>
+<meta name="theme-color" content="#0b1b2b">
+<link rel="manifest" href="manifest.json">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:#0b1b2b;color:#fff;min-height:100vh;overflow-x:hidden}
+  header{padding:16px 16px 6px;background:linear-gradient(180deg,#10283f,#0b1b2b)}
+  .logo{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .logo img{width:58px;height:58px;object-fit:cover;border-radius:16px;border:3px solid #ff8a3d}
+  .logo h1{font-size:clamp(21px,5.6vw,31px);line-height:1.05}
+  .logo h1 span{color:#ff8a3d}
+  .logo p{color:#bcd3e6;font-size:13px;font-weight:700;margin-top:4px}
+  .busca input{width:100%;border:2px solid #274b68;background:#081423;color:#fff;border-radius:999px;padding:14px 18px;font-size:16px;outline:none}
+  .busca input:focus{border-color:#ff8a3d}
+  .vitrine-titulo{padding:12px 16px 2px;font-weight:900;font-size:17px}
+  .vitrine-titulo small{display:block;color:#9fb8cc;font-weight:700;font-size:12px;margin-top:3px}
+  .vitrine{display:flex;gap:14px;overflow-x:auto;padding:14px 16px 18px;scrollbar-width:none;scroll-snap-type:x mandatory}
+  .vitrine::-webkit-scrollbar{display:none}
+  .loja{flex:0 0 176px;scroll-snap-align:start;background:#10283f;border:3px solid #274b68;border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 10px 22px rgba(0,0,0,.35)}
+  .loja.selecionada{border-color:#ffd21f;box-shadow:0 0 0 3px rgba(255,210,31,.35)}
+  .loja .foto{height:118px;position:relative;background:#17344f}
+  .loja .foto img{width:100%;height:100%;object-fit:cover;display:block}
+  .loja .selo{position:absolute;top:8px;left:8px;background:rgba(8,20,35,.9);border:2px solid #ff8a3d;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900}
+  .loja .info{padding:11px 12px 13px}
+  .loja h3{font-size:16px;line-height:1.15;min-height:37px}
+  .loja p{color:#bcd3e6;font-size:12px;font-weight:700;margin-top:3px}
+  .loja .rua{color:#ffb26b;font-size:12px;margin-top:5px}
+  .mapa-topo{display:flex;gap:8px;padding:2px 16px 10px}
+  .mapa-topo button{flex:1;padding:12px 6px;border-radius:999px;border:3px solid #274b68;background:#122a42;color:#fff;font-weight:900;font-size:14px;cursor:pointer}
+  .mapa-topo button.ativo{background:#ff8a3d;color:#201203;border-color:#ff8a3d}
+  .cidade-wrap{position:relative;margin:0 10px;border:3px solid #274b68;border-radius:24px;overflow:hidden;height:68vh;min-height:470px;background:#1a1a1a}
+  #mapa{position:absolute;inset:0}
+  .dica{position:absolute;left:12px;top:12px;z-index:5;background:rgba(8,20,35,.9);border:2px solid #ff8a3d;color:#ffe1ae;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;pointer-events:none}
+  .pin-loja{display:flex;flex-direction:column;align-items:center;cursor:pointer;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))}
+  .pin-loja .bolha{width:46px;height:46px;border-radius:50%;background:#ff6a1a;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:23px}
+  .pin-loja .ponta{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid #ff6a1a;margin-top:-3px}
+  .pin-loja .nome{background:rgba(8,20,35,.92);color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:3px 9px;margin-top:2px;white-space:nowrap;border:2px solid #ff8a3d}
+  .pin-loja.selecionado .bolha{background:#ffd21f;transform:scale(1.22)}
+  .detalhe{margin:16px;background:#10283f;border:3px solid #274b68;border-radius:24px;overflow:hidden;display:none}
+  .detalhe.aberto{display:block}
+  .detalhe .capa{height:190px;position:relative;background:#17344f}
+  .detalhe .capa img{width:100%;height:100%;object-fit:cover;display:block}
+  .detalhe .titulo{position:absolute;left:0;right:0;bottom:0;padding:42px 18px 14px;background:linear-gradient(transparent,rgba(4,12,22,.94))}
+  .detalhe h2{font-size:26px;line-height:1.1}
+  .detalhe .cat{color:#ffb26b;font-weight:900;margin-top:4px}
+  .detalhe .corpo{padding:16px 18px 18px}
+  .detalhe .end{color:#bcd3e6;font-weight:800;font-size:14px}
+  .detalhe .desc{margin-top:10px;line-height:1.55;color:#e8f2fa}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+  .tag{background:#0b1b2b;border:2px solid #ff8a3d;color:#ffe1ae;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:800}
+  .botoes{display:flex;gap:10px;margin-top:17px;flex-wrap:wrap}
+  .botoes a{flex:1;text-align:center;text-decoration:none;font-weight:900;border-radius:999px;padding:14px 12px;border:3px solid #111}
+  .btn-mapa{background:#ffd21f;color:#201203}
+  .btn-zap{background:#25d366;color:#06351a}
+  .rua-modal{position:fixed;inset:0;background:rgba(4,12,22,.96);z-index:50;display:none;flex-direction:column}
+  .rua-modal.aberto{display:flex}
+  .rua-topo{display:flex;align-items:center;gap:10px;padding:14px 16px}
+  .rua-topo h2{flex:1;font-size:19px;line-height:1.15}
+  .rua-topo button{background:#ff8a3d;color:#201203;border:3px solid #111;border-radius:999px;padding:11px 18px;font-weight:900;font-size:15px;cursor:pointer}
+  .rua-modal iframe{flex:1;width:100%;border:0}
+  .rua-rodape{padding:12px 16px;text-align:center;color:#bcd3e6;font-size:13px;font-weight:700}
+  .rua-rodape a{color:#ffd21f}
+  .relevo-controle{position:absolute;left:12px;bottom:12px;z-index:6;background:rgba(8,20,35,.92);border:2px solid #ff8a3d;border-radius:16px;padding:10px 12px;width:min(250px,72vw);color:#ffe1ae;font-size:12px;font-weight:900}
+  .relevo-controle label{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .relevo-controle input{width:100%;accent-color:#ff8a3d}
+  .relevo-controle small{display:block;color:#bcd3e6;font-weight:700;margin-top:4px;line-height:1.35}
+  footer{text-align:center;color:#8fa9bd;font-size:12px;font-weight:700;padding:14px 16px 30px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <img src="logo-192.png" alt="Itaquá na Palma da Mão">
+    <div>
+      <h1>Itaquá <span>na Palma da Mão</span></h1>
+      <p>Centro de Itaquaquecetuba em alto relevo 3D</p>
+    </div>
+  </div>
+  <div class="busca"><input id="busca" type="search" placeholder="🔎 Buscar loja, produto ou local..."></div>
+</header>
+
+<div class="vitrine-titulo">🏪 Lojinhas do centro
+  <small>Toque numa lojinha pra mergulhar até ela no mapa 3D 👇</small>
+</div>
+<div class="vitrine" id="vitrine"></div>
+
+<div class="mapa-topo">
+  <button id="btnGirar">🔄 Girar 360°</button>
+  <button id="btnCentro">📍 Centro</button>
+  <button id="btnCima">🦅 Vista de cima</button>
+</div>
+<div class="cidade-wrap" id="cidadeWrap">
+  <div class="dica">Dois dedos pra girar e inclinar • pinçe pra dar zoom</div>
+  <div id="mapa"></div>
+  <div class="relevo-controle">
+    <label><span>⛰️ Alto relevo</span><span id="relevoValor">2,0×</span></label>
+    <input id="relevoSlider" type="range" min="0" max="4" step="0.1" value="2" aria-label="Exagero do alto relevo">
+    <small>Arraste pra levantar o terreno. 0 = plano, 1 = relevo real.</small>
+  </div>
+</div>
+
+<section class="detalhe" id="detalhe"></section>
+<div class="rua-modal" id="ruaModal">
+  <div class="rua-topo"><h2 id="ruaTitulo">Na rua</h2><button id="ruaFechar">✖ Fechar</button></div>
+  <iframe id="ruaFrame" title="Vista da rua" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <div class="rua-rodape">Arraste pra olhar em volta, como se estivesse na calçada. Não carregou? <a id="ruaAbrir" target="_blank" rel="noopener" href="#">Abrir no Google Maps</a></div>
+</div>
+
+<footer>Centro de Itaquá de verdade, em 3D: Praça Padre João Alvares,<br>R. Cap. José Leite, R. Sebastião Ferreira dos Santos,<br>R. João Vagnotti, R. da Liberdade, Av. Emancipação e SP-056.</footer>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+/* Lojas comerciais do centro — coordenadas reais aproximadas */
+const LOJAS = [
+  {id:"praca",nome:"Praça Padre João Alvares",categoria:"Local público",rua:"Centro",icone:"⛪",foto:"loja-natura.jpg",lat:-23.475686,lng:-46.35171,desc:"A praça central de Itaquá, coração do comércio da cidade.",itens:["Praça","Igreja","Comércio ao redor"],whatsapp:""},
+  {id:"torra",nome:"Lojas Torra",categoria:"Moda",rua:"Praça dos Expedicionários, 20",icone:"👕",foto:"loja-roupas.jpg",lat:-23.476464,lng:-46.353704,desc:"Roupa pra família toda com preço de centro.",itens:["Masculino","Feminino","Infantil"],whatsapp:""},
+  {id:"natura",nome:"Natura",categoria:"Beleza e cosméticos",rua:"R. Sebastião Ferreira dos Santos, 102",icone:"💄",foto:"loja-natura.jpg",lat:-23.476685,lng:-46.352404,desc:"Perfumes, maquiagem, cremes e kits para presente.",itens:["Perfumes","Maquiagem","Kits presente"],whatsapp:""},
+  {id:"magalu",nome:"Magalu",categoria:"Eletro e móveis",rua:"R. Cap. José Leite",icone:"📱",foto:"loja-celular.jpg",lat:-23.4760,lng:-46.3528,desc:"Celulares, TV, geladeira, móveis e tudo pra casa.",itens:["Celulares","TV e som","Móveis"],whatsapp:""},
+  {id:"previna",nome:"Hospital Previna 24h",categoria:"Saúde",rua:"Centro",icone:"🏥",foto:"loja-medico.jpg",lat:-23.474383,lng:-46.351012,desc:"Hospital Previna Itaquaquecetuba, atendimento 24 horas.",itens:["24 horas","Urgência"],whatsapp:""},
+  {id:"farmacia",nome:"Farmácia Central",categoria:"Farmácia",rua:"R. da Liberdade",icone:"💊",foto:"loja-farmacia.jpg",lat:-23.4752,lng:-46.3526,desc:"Medicamentos, perfumaria e aferição de pressão.",itens:["Medicamentos","Perfumaria"],whatsapp:""},
+  {id:"mercado",nome:"X Supermercados",categoria:"Mercado",rua:"Centro",icone:"🛒",foto:"loja-mercado.jpg",lat:-23.4748,lng:-46.3534,desc:"Açougue, padaria, hortifruti e ofertas do dia.",itens:["Açougue","Padaria","Hortifruti"],whatsapp:""},
+  {id:"liceu",nome:"Liceu Brasil",categoria:"Escola",rua:"R. da Liberdade, 45",icone:"🎓",foto:"loja-otica.jpg",lat:-23.474144,lng:-46.350242,desc:"Escola no centro, pertinho da R. da Liberdade.",itens:["Escola","Ensino"],whatsapp:""},
+  {id:"padaria",nome:"Padaria & Pizzaria Cândido",categoria:"Padaria e pizza",rua:"Centro",icone:"🥖",foto:"loja-padaria.jpg",lat:-23.4746,lng:-46.3522,desc:"Pão quentinho, pizza e café da manhã completo.",itens:["Pão quentinho","Pizza","Café"],whatsapp:""},
+];
+
+/* Mapa de satélite de verdade + prédios 3D reais (OpenStreetMap) */
+const mapa = new maplibregl.Map({
+  container: "mapa",
+  center: [-46.3518, -23.4755],
+  zoom: 15.9,
+  pitch: 64,
+  bearing: -18,
+  maxPitch: 80,
+  style: {
+    version: 8,
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources: {
+      satelite: {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        attribution: "Esri World Imagery"
+      },
+      dem: {
+        type: "raster-dem",
+        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+        encoding: "terrarium",
+        tileSize: 256,
+        maxzoom: 15,
+        attribution: "Terrarium DEM"
+      },
+      osm: {
+        type: "vector",
+        url: "https://tiles.openfreemap.org/planet"
+      }
+    },
+    terrain: { source: "dem", exaggeration: 2 },
+    sky: {
+      "sky-color": "#8ec9e8",
+      "horizon-color": "#f2d8b3",
+      "fog-color": "#d9e6ee",
+      "sky-horizon-blend": 0.6,
+      "horizon-fog-blend": 0.5,
+      "fog-ground-blend": 0.4
+    },
+    layers: [
+      { id: "satelite", type: "raster", source: "satelite" },
+      {
+        id: "sombra-relevo",
+        type: "hillshade",
+        source: "dem",
+        paint: {
+          "hillshade-exaggeration": 0.35,
+          "hillshade-shadow-color": "rgba(40,25,10,0.55)",
+          "hillshade-highlight-color": "rgba(255,240,210,0.35)",
+          "hillshade-accent-color": "rgba(60,40,20,0.35)"
+        }
+      },
+      {
+        id: "predios-3d",
+        type: "fill-extrusion",
+        source: "osm",
+        "source-layer": "building",
+        minzoom: 14,
+        paint: {
+          "fill-extrusion-color": ["interpolate",["linear"],["coalesce",["get","render_height"],6],
+            0,"#cbb79a", 8,"#b98d68", 16,"#9c7250", 30,"#7d5a40"],
+          "fill-extrusion-height": ["coalesce",["get","render_height"],6],
+          "fill-extrusion-base": ["coalesce",["get","render_min_height"],0],
+          "fill-extrusion-opacity": 0.92
+        }
+      },
+      {
+        id: "nomes-ruas",
+        type: "symbol",
+        source: "osm",
+        "source-layer": "transportation_name",
+        minzoom: 15,
+        layout: {
+          "symbol-placement": "line",
+          "text-field": ["get","name"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 13,
+          "text-letter-spacing": 0.08
+        },
+        paint: {
+          "text-color": "#ffffff",
+          "text-halo-color": "rgba(0,0,0,0.85)",
+          "text-halo-width": 2
+        }
+      }
+    ]
+  }
+});
+mapa.addControl(new maplibregl.NavigationControl({visualizePitch:true}), "bottom-right");
+mapa.touchZoomRotate.enableRotation();
+
+const pinos = {};
+LOJAS.forEach(l => {
+  const el = document.createElement("div");
+  el.className = "pin-loja";
+  el.innerHTML = `<div class="bolha">${l.icone}</div><div class="ponta"></div><div class="nome">${l.nome}</div>`;
+  el.addEventListener("click", () => selecionar(l, false));
+  pinos[l.id] = new maplibregl.Marker({element: el, anchor: "bottom"})
+    .setLngLat([l.lng, l.lat]).addTo(mapa);
+  l.elemento = el;
+});
+
+let selecionada = null;
+const vitrine = document.getElementById("vitrine"), detalhe = document.getElementById("detalhe");
+function montarVitrine(filtro=""){
+  vitrine.innerHTML = "";
+  LOJAS.filter(l => (l.nome+" "+l.categoria+" "+l.rua+" "+l.itens.join(" ")).toLowerCase().includes(filtro.toLowerCase()))
+  .forEach(l => {
+    const card = document.createElement("article");
+    card.className = "loja" + (selecionada===l.id ? " selecionada" : "");
+    card.innerHTML = `<div class="foto"><img src="${l.foto}" alt="${l.nome}"><span class="selo">${l.icone} ${l.categoria}</span></div>
+      <div class="info"><h3>${l.nome}</h3><p>${l.categoria}</p><p class="rua">📍 ${l.rua}</p></div>`;
+    card.addEventListener("click", () => selecionar(l, true));
+    vitrine.appendChild(card);
+  });
+  if(!vitrine.children.length) vitrine.innerHTML = '<p style="padding:10px;font-weight:800;color:#bcd3e6">Nenhuma loja encontrada 😕</p>';
+}
+document.getElementById("busca").addEventListener("input", e => montarVitrine(e.target.value));
+
+function selecionar(loja, rolar){
+  selecionada = loja.id;
+  montarVitrine(document.getElementById("busca").value);
+  LOJAS.forEach(l => l.elemento.classList.toggle("selecionado", l.id===loja.id));
+  const busca = encodeURIComponent(loja.nome + ", Itaquaquecetuba - SP");
+  detalhe.innerHTML = `
+    <div class="capa"><img src="${loja.foto}" alt="${loja.nome}">
+      <div class="titulo"><h2>${loja.icone} ${loja.nome}</h2><div class="cat">${loja.categoria}</div></div></div>
+    <div class="corpo">
+      <div class="end">📍 ${loja.rua} • Itaquaquecetuba - SP</div>
+      <p class="desc">${loja.desc}</p>
+      <div class="tags">${loja.itens.map(i => `<span class="tag">${i}</span>`).join("")}</div>
+      <div class="botoes">
+        <a class="btn-mapa" href="#" onclick="verDaRua('${loja.id}');return false;">🚶 Ver da rua</a>
+        <a class="btn-mapa" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${busca}">🧭 Como chegar</a>
+        ${loja.whatsapp ? `<a class="btn-zap" target="_blank" rel="noopener" href="https://wa.me/${loja.whatsapp}">💬 WhatsApp</a>` : ""}
+      </div>
+    </div>`;
+  detalhe.classList.add("aberto");
+  mapa.flyTo({center:[loja.lng, loja.lat], zoom:18.6, pitch:72, bearing:mapa.getBearing(), duration:1800, essential:true});
+  if(rolar) document.getElementById("cidadeWrap").scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+let girando = false, animacaoGiro = null;
+const btnGirar = document.getElementById("btnGirar");
+function passoGiro(){
+  if(!girando) return;
+  mapa.setBearing(mapa.getBearing() + 0.35);
+  animacaoGiro = requestAnimationFrame(passoGiro);
+}
+btnGirar.addEventListener("click", () => {
+  girando = !girando;
+  btnGirar.classList.toggle("ativo", girando);
+  btnGirar.textContent = girando ? "⏸️ Parar giro" : "🔄 Girar 360°";
+  if(girando) passoGiro(); else cancelAnimationFrame(animacaoGiro);
+});
+mapa.on("dragstart", () => {
+  if(girando){ girando=false; btnGirar.classList.remove("ativo"); btnGirar.textContent="🔄 Girar 360°"; cancelAnimationFrame(animacaoGiro); }
+});
+document.getElementById("btnCentro").addEventListener("click", () =>
+  mapa.flyTo({center:[-46.3518,-23.4755], zoom:15.9, pitch:64, bearing:-18, duration:1600, essential:true}));
+document.getElementById("btnCima").addEventListener("click", () =>
+  mapa.flyTo({center:[-46.3518,-23.4755], zoom:16.4, pitch:0, bearing:0, duration:1600, essential:true}));
+
+/* Vista da rua: foto real do chão (Google Street View) na frente da loja */
+function verDaRua(id){
+  const loja = LOJAS.find(l => l.id === id);
+  if(!loja) return;
+  document.getElementById("ruaTitulo").textContent = "🚶 Na rua, em frente: " + loja.nome;
+  document.getElementById("ruaFrame").src =
+    "https://www.google.com/maps?layer=c&cbll=" + loja.lat + "," + loja.lng + "&cbp=12,0,0,0,0&output=svembed";
+  document.getElementById("ruaAbrir").href =
+    "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + loja.lat + "," + loja.lng;
+  document.getElementById("ruaModal").classList.add("aberto");
+}
+document.getElementById("ruaFechar").addEventListener("click", () => {
+  document.getElementById("ruaModal").classList.remove("aberto");
+  document.getElementById("ruaFrame").src = "";
+});
+
+const relevoSlider = document.getElementById("relevoSlider");
+const relevoValor = document.getElementById("relevoValor");
+function aplicarRelevo(){
+  const v = parseFloat(relevoSlider.value);
+  relevoValor.textContent = v.toFixed(1).replace(".", ",") + "×";
+  if(mapa.isStyleLoaded()) mapa.setTerrain(v === 0 ? null : {source: "dem", exaggeration: v});
+}
+relevoSlider.addEventListener("input", aplicarRelevo);
+mapa.on("load", aplicarRelevo);
+
+montarVitrine();
+</script>
+</body>
+</html>
