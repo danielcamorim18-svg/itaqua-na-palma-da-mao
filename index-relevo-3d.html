@@ -70,7 +70,12 @@
   .relevo-controle label{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
   .relevo-controle input{width:100%;accent-color:#ff8a3d}
   .relevo-controle small{display:block;color:#bcd3e6;font-weight:700;margin-top:4px;line-height:1.35}
-  footer{text-align:center;color:#8fa9bd;font-size:12px;font-weight:700;padding:14px 16px 30px;line-height:1.6}
+  .zoom-botoes{position:absolute;right:12px;top:64px;z-index:7;display:flex;flex-direction:column;gap:10px}
+.zoom-botoes button{width:62px;height:62px;border-radius:50%;border:3px solid #fff;background:#ff6a1a;color:#fff;font-size:34px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.zoom-botoes button:active{transform:scale(.94)}
+.rua-acoes{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:7;display:none;gap:8px}
+.rua-acoes button{padding:13px 18px;border-radius:999px;border:3px solid #111;background:#ffd21f;color:#201203;font-weight:900;font-size:15px;cursor:pointer}
+footer{text-align:center;color:#8fa9bd;font-size:12px;font-weight:700;padding:14px 16px 30px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -98,6 +103,8 @@
 <div class="cidade-wrap" id="cidadeWrap">
   <div class="dica">Dois dedos pra girar e inclinar • pinçe pra dar zoom</div>
   <div id="mapa"></div>
+  <div class="zoom-botoes"><button id="btnZoomMais" aria-label="Aproximar">+</button><button id="btnZoomMenos" aria-label="Afastar">−</button></div>
+  <div class="rua-acoes" id="ruaAcoes"><button id="btnEntrarRua">🚶 Entrar na rua</button><button id="btnVoltarMapa">🗺️ Voltar ao mapa</button></div>
   <div class="relevo-controle">
     <label><span>⛰️ Alto relevo</span><span id="relevoValor">2,0×</span></label>
     <input id="relevoSlider" type="range" min="0" max="4" step="0.1" value="2" aria-label="Exagero do alto relevo">
@@ -318,6 +325,23 @@ function aplicarRelevo(){
 }
 relevoSlider.addEventListener("input", aplicarRelevo);
 mapa.on("load", aplicarRelevo);
+
+
+function zoomSuave(delta){ mapa.easeTo({zoom:Math.max(14,Math.min(19.5,mapa.getZoom()+delta)),duration:650,easing:t=>t*(2-t)}); }
+document.getElementById("btnZoomMais").addEventListener("click",()=>zoomSuave(1));
+document.getElementById("btnZoomMenos").addEventListener("click",()=>zoomSuave(-1));
+let lojaAtual=null;
+const _sel=selecionar;
+selecionar=function(loja,rolar){ lojaAtual=loja; _sel(loja,rolar);
+  document.getElementById("ruaAcoes").style.display="flex";
+  mapa.flyTo({center:[loja.lng,loja.lat],zoom:18.8,pitch:76,bearing:(loja.bearing??mapa.getBearing()),duration:2200,essential:true});
+};
+document.getElementById("btnEntrarRua").addEventListener("click",()=>{ if(lojaAtual) verDaRua(lojaAtual.id); });
+document.getElementById("btnVoltarMapa").addEventListener("click",()=>{
+  document.getElementById("ruaAcoes").style.display="none";
+  mapa.flyTo({center:[-46.3518,-23.4755],zoom:15.9,pitch:64,bearing:-18,duration:1800,essential:true});
+});
+document.getElementById("ruaFechar").textContent="🗺️ Voltar ao mapa relevo";
 
 montarVitrine();
 </script>
