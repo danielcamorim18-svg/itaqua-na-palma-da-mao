@@ -38,9 +38,12 @@
   #mapa{position:absolute;inset:0}
   .dica{position:absolute;left:12px;top:12px;z-index:5;background:rgba(8,20,35,.9);border:2px solid #ff8a3d;color:#ffe1ae;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;pointer-events:none}
   .pin-loja{display:flex;flex-direction:column;align-items:center;cursor:pointer;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))}
-  .pin-loja .bolha{width:46px;height:46px;border-radius:50%;background:#ff6a1a;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:23px}
-  .pin-loja .ponta{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid #ff6a1a;margin-top:-3px}
-  .pin-loja .nome{background:rgba(8,20,35,.92);color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:3px 9px;margin-top:2px;white-space:nowrap;border:2px solid #ff8a3d}
+  .pin-loja .bolha{width:20px;height:20px;border-radius:50%;background:#ff6a1a;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:10px;opacity:.92}
+  .pin-loja .ponta{display:none}
+  .pin-loja .nome{display:none;background:rgba(8,20,35,.92);color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:3px 9px;margin-top:2px;white-space:nowrap;border:2px solid #ff8a3d;position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:5}
+  .pin-loja{position:relative}
+  .pin-loja:hover .nome,.pin-loja.selecionado .nome{display:block}
+  .pin-loja.selecionado .bolha{width:28px;height:28px;font-size:14px;opacity:1}
   .pin-loja.selecionado .bolha{background:#ffd21f;transform:scale(1.22)}
   .detalhe{margin:16px;background:#10283f;border:3px solid #274b68;border-radius:24px;overflow:hidden;display:none}
   .detalhe.aberto{display:block}
