@@ -109,8 +109,8 @@ footer{text-align:center;color:#8fa9bd;font-size:12px;font-weight:700;padding:14
   <div class="zoom-botoes"><button id="btnZoomMais" aria-label="Aproximar">+</button><button id="btnZoomMenos" aria-label="Afastar">−</button></div>
   <div class="rua-acoes" id="ruaAcoes"><button id="btnEntrarRua">🚶 Entrar na rua</button><button id="btnVoltarMapa">🗺️ Voltar ao mapa</button></div>
   <div class="relevo-controle">
-    <label><span>⛰️ Alto relevo</span><span id="relevoValor">1,5×</span></label>
-    <input id="relevoSlider" type="range" min="0" max="2.5" step="0.1" value="1.5" aria-label="Exagero do alto relevo">
+    <label><span>⛰️ Alto relevo</span><span id="relevoValor">2,0×</span></label>
+    <input id="relevoSlider" type="range" min="0" max="3" step="0.1" value="2" aria-label="Exagero do alto relevo">
     <small>Arraste pra levantar o terreno. 0 = plano, 1 = relevo real.</small>
   </div>
 </div>
@@ -143,9 +143,9 @@ const LOJAS = [
 const mapa = new maplibregl.Map({
   container: "mapa",
   center: [-46.3518, -23.4755],
-  zoom: 15.9,
-  pitch: 64,
-  bearing: -18,
+  zoom: 16.15,
+  pitch: 58,
+  bearing: -24,
   maxPitch: 60,
   minZoom: 14,
   maxZoom: 18,
@@ -180,27 +180,30 @@ const mapa = new maplibregl.Map({
         url: "https://tiles.openfreemap.org/planet"
       }
     },
-    terrain: { source: "dem", exaggeration: 1.5 },
+    terrain: { source: "dem", exaggeration: 2 },
+    light: { anchor: "viewport", color: "#fff1dd", intensity: 0.55, position: [1.2, 210, 35] },
     sky: {
-      "sky-color": "#8ec9e8",
-      "horizon-color": "#f2d8b3",
-      "fog-color": "#d9e6ee",
+      "sky-color": "#7fb8dd",
+      "horizon-color": "#f6cf9e",
+      "fog-color": "#e8ddcb",
       "sky-horizon-blend": 0.6,
       "horizon-fog-blend": 0.5,
       "fog-ground-blend": 0.4
     },
     layers: [
       { id: "ruas-fundo", type: "raster", source: "ruas" },
-      { id: "satelite", type: "raster", source: "satelite", maxzoom: 18.5 },
+      { id: "satelite", type: "raster", source: "satelite", maxzoom: 18.5, paint: { "raster-saturation": 0.18, "raster-contrast": 0.12, "raster-brightness-min": 0.04, "raster-fade-duration": 300 } },
       {
         id: "sombra-relevo",
         type: "hillshade",
         source: "dem",
         paint: {
-          "hillshade-exaggeration": 0.65,
-          "hillshade-shadow-color": "rgba(40,25,10,0.55)",
-          "hillshade-highlight-color": "rgba(255,240,210,0.35)",
-          "hillshade-accent-color": "rgba(60,40,20,0.35)"
+          "hillshade-exaggeration": 0.85,
+          "hillshade-illumination-direction": 315,
+          "hillshade-illumination-anchor": "map",
+          "hillshade-shadow-color": "rgba(35,22,8,0.62)",
+          "hillshade-highlight-color": "rgba(255,246,220,0.45)",
+          "hillshade-accent-color": "rgba(70,45,20,0.42)"
         }
       },
       {
@@ -208,13 +211,14 @@ const mapa = new maplibregl.Map({
         type: "fill-extrusion",
         source: "osm",
         "source-layer": "building",
-        minzoom: 14,
+        minzoom: 15.2,
         paint: {
-          "fill-extrusion-color": ["interpolate",["linear"],["coalesce",["get","render_height"],6],
-            0,"#cbb79a", 8,"#b98d68", 16,"#9c7250", 30,"#7d5a40"],
-          "fill-extrusion-height": ["coalesce",["get","render_height"],6],
+          "fill-extrusion-color": ["interpolate",["linear"],["coalesce",["get","render_height"],5],
+            0,"#e8dcc8", 6,"#d9b48f", 12,"#c98a5e", 20,"#b4714a"],
+          "fill-extrusion-height": ["min",14,["*",0.65,["coalesce",["get","render_height"],5]]],
           "fill-extrusion-base": ["coalesce",["get","render_min_height"],0],
-          "fill-extrusion-opacity": 0.92
+          "fill-extrusion-opacity": 0.58,
+          "fill-extrusion-vertical-gradient": true
         }
       },
       {
@@ -310,7 +314,7 @@ mapa.on("dragstart", () => {
   if(girando){ girando=false; btnGirar.classList.remove("ativo"); btnGirar.textContent="🔄 Girar 360°"; cancelAnimationFrame(animacaoGiro); }
 });
 document.getElementById("btnCentro").addEventListener("click", () =>
-  mapa.flyTo({center:[-46.3518,-23.4755], zoom:15.9, pitch:64, bearing:-18, duration:1600, essential:true}));
+  mapa.flyTo({center:[-46.3518,-23.4755], zoom:16.15, pitch:58, bearing:-24, duration:1600, essential:true}));
 document.getElementById("btnCima").addEventListener("click", () =>
   mapa.flyTo({center:[-46.3518,-23.4755], zoom:16.4, pitch:0, bearing:0, duration:1600, essential:true}));
 
@@ -364,7 +368,7 @@ selecionar=function(loja,rolar){ lojaAtual=loja; _sel(loja,rolar);
 document.getElementById("btnEntrarRua").addEventListener("click",()=>{ if(lojaAtual) verDaRua(lojaAtual.id); });
 document.getElementById("btnVoltarMapa").addEventListener("click",()=>{
   document.getElementById("ruaAcoes").style.display="none";
-  mapa.flyTo({center:[-46.3518,-23.4755],zoom:15.9,pitch:64,bearing:-18,duration:1800,essential:true});
+  mapa.flyTo({center:[-46.3518,-23.4755],zoom:16.15,pitch:58,bearing:-24,duration:1800,essential:true});
 });
 document.getElementById("ruaFechar").textContent="🗺️ Voltar ao mapa relevo";
 
