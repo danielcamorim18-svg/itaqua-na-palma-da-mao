@@ -109,8 +109,8 @@ footer{text-align:center;color:#8fa9bd;font-size:12px;font-weight:700;padding:14
   <div class="zoom-botoes"><button id="btnZoomMais" aria-label="Aproximar">+</button><button id="btnZoomMenos" aria-label="Afastar">−</button></div>
   <div class="rua-acoes" id="ruaAcoes"><button id="btnEntrarRua">🚶 Entrar na rua</button><button id="btnVoltarMapa">🗺️ Voltar ao mapa</button></div>
   <div class="relevo-controle">
-    <label><span>⛰️ Alto relevo</span><span id="relevoValor">2,0×</span></label>
-    <input id="relevoSlider" type="range" min="0" max="4" step="0.1" value="2" aria-label="Exagero do alto relevo">
+    <label><span>⛰️ Alto relevo</span><span id="relevoValor">1,5×</span></label>
+    <input id="relevoSlider" type="range" min="0" max="2.5" step="0.1" value="1.5" aria-label="Exagero do alto relevo">
     <small>Arraste pra levantar o terreno. 0 = plano, 1 = relevo real.</small>
   </div>
 </div>
@@ -146,7 +146,9 @@ const mapa = new maplibregl.Map({
   zoom: 15.9,
   pitch: 64,
   bearing: -18,
-  maxPitch: 80,
+  maxPitch: 60,
+  minZoom: 14,
+  maxZoom: 18,
   style: {
     version: 8,
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
@@ -155,6 +157,7 @@ const mapa = new maplibregl.Map({
         type: "raster",
         tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
         tileSize: 256,
+        maxzoom: 18,
         attribution: "Esri World Imagery"
       },
       dem: {
@@ -165,12 +168,19 @@ const mapa = new maplibregl.Map({
         maxzoom: 15,
         attribution: "Terrarium DEM"
       },
+      ruas: {
+        type: "raster",
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: "OpenStreetMap"
+      },
       osm: {
         type: "vector",
         url: "https://tiles.openfreemap.org/planet"
       }
     },
-    terrain: { source: "dem", exaggeration: 2 },
+    terrain: { source: "dem", exaggeration: 1.5 },
     sky: {
       "sky-color": "#8ec9e8",
       "horizon-color": "#f2d8b3",
@@ -180,13 +190,14 @@ const mapa = new maplibregl.Map({
       "fog-ground-blend": 0.4
     },
     layers: [
-      { id: "satelite", type: "raster", source: "satelite" },
+      { id: "ruas-fundo", type: "raster", source: "ruas" },
+      { id: "satelite", type: "raster", source: "satelite", maxzoom: 18.5 },
       {
         id: "sombra-relevo",
         type: "hillshade",
         source: "dem",
         paint: {
-          "hillshade-exaggeration": 0.35,
+          "hillshade-exaggeration": 0.65,
           "hillshade-shadow-color": "rgba(40,25,10,0.55)",
           "hillshade-highlight-color": "rgba(255,240,210,0.35)",
           "hillshade-accent-color": "rgba(60,40,20,0.35)"
@@ -278,7 +289,7 @@ function selecionar(loja, rolar){
       </div>
     </div>`;
   detalhe.classList.add("aberto");
-  mapa.flyTo({center:[loja.lng, loja.lat], zoom:18.6, pitch:72, bearing:mapa.getBearing(), duration:1800, essential:true});
+  mapa.flyTo({center:[loja.lng, loja.lat], zoom:17.8, pitch:55, bearing:mapa.getBearing(), duration:1800, essential:true});
   if(rolar) document.getElementById("cidadeWrap").scrollIntoView({behavior:"smooth", block:"center"});
 }
 
@@ -328,16 +339,27 @@ function aplicarRelevo(){
 }
 relevoSlider.addEventListener("input", aplicarRelevo);
 mapa.on("load", aplicarRelevo);
+let errosTile=0;
+mapa.on("error", e=>{
+  const msg=String((e&&e.error&&e.error.message)||"");
+  if(/tile|fetch|404|403/i.test(msg) && ++errosTile>=6 && mapa.getLayer("satelite")){
+    mapa.setLayoutProperty("satelite","visibility","none");
+  }
+});
+mapa.on("moveend", ()=>{
+  if(mapa.getPitch()>60) mapa.easeTo({pitch:60,duration:400});
+  if(mapa.getZoom()>18) mapa.easeTo({zoom:18,duration:400});
+});
 
 
-function zoomSuave(delta){ mapa.easeTo({zoom:Math.max(14,Math.min(19.5,mapa.getZoom()+delta)),duration:650,easing:t=>t*(2-t)}); }
+function zoomSuave(delta){ mapa.easeTo({zoom:Math.max(14,Math.min(18,mapa.getZoom()+delta)),duration:650,easing:t=>t*(2-t)}); }
 document.getElementById("btnZoomMais").addEventListener("click",()=>zoomSuave(1));
 document.getElementById("btnZoomMenos").addEventListener("click",()=>zoomSuave(-1));
 let lojaAtual=null;
 const _sel=selecionar;
 selecionar=function(loja,rolar){ lojaAtual=loja; _sel(loja,rolar);
   document.getElementById("ruaAcoes").style.display="flex";
-  mapa.flyTo({center:[loja.lng,loja.lat],zoom:18.8,pitch:76,bearing:(loja.bearing??mapa.getBearing()),duration:2200,essential:true});
+  mapa.flyTo({center:[loja.lng,loja.lat],zoom:17.8,pitch:55,bearing:(loja.bearing??mapa.getBearing()),duration:2200,essential:true});
 };
 document.getElementById("btnEntrarRua").addEventListener("click",()=>{ if(lojaAtual) verDaRua(lojaAtual.id); });
 document.getElementById("btnVoltarMapa").addEventListener("click",()=>{
